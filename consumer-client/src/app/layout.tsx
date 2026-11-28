@@ -1,11 +1,7 @@
-import { DM_Sans, Manrope } from "next/font/google";
 import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthProvider";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-
-const displayFont = DM_Sans({ subsets: ["latin"], variable: "--font-display", display: "swap", weight: ["500","600","700"] });
-const bodyFont = Manrope({ subsets: ["latin"], variable: "--font-body", display: "swap", weight: ["400","500","600","700"] });
 
 export const metadata: Metadata = {
   title: "Spotly Consumer",
@@ -20,7 +16,15 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" data-spotly-role="consumer" data-theme="light">
-      <body className={`${bodyFont.variable} ${displayFont.variable} spotly-app`}>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="spotly-app">
         <ErrorBoundary>
           <AuthProvider>{children}</AuthProvider>
         </ErrorBoundary>
