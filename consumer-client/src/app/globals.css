@@ -591,3 +591,12 @@ h1,h2,h3,.consumer-editorial{font-family:var(--font-display),system-ui,sans-seri
 
 /* Resolve font variables on the body, where next/font registers them. */
 .spotly-app{--font-editorial:var(--font-display);--font-sans:var(--font-body)}
+
+
+/* Role-specific authentication context, deliberately subordinate to the form. */
+.spotly-auth-context{width:min(470px,100%);border-top:1px solid var(--border);padding:16px 4px 0;display:grid;gap:6px}
+.spotly-auth-context>span{font-size:10px;letter-spacing:.115em;color:var(--text-muted);font-weight:700}
+.spotly-auth-context strong{font:600 13px/1.5 var(--font-body),sans-serif;color:var(--text-primary)}
+.spotly-auth-context p{margin:0;color:var(--text-secondary);font-size:12px;line-height:1.55}
+.spotly-auth-switch{display:inline-flex;align-items:center;gap:7px;justify-content:center;color:var(--brand-strong);font-size:12px;font-weight:700;text-decoration:none}
+.spotly-auth-switch:hover{text-decoration:underline}
