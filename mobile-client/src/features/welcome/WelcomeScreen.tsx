@@ -29,13 +29,24 @@ export default function WelcomeScreen() {
     <PageFrame showNav={false}>
       <View style={styles.hero}>
         <Text style={styles.eyebrow}>A CLEARER WAY TO VISIT</Text>
-        <Text style={styles.title}>Your place in line.</Text>
-        <Text style={styles.subtitle}>A clearer kind of day.</Text>
+        <Text style={styles.title}>Find your place.</Text>
+        <Text style={styles.subtitle}>Keep your day.</Text>
         <Text style={styles.description}>
           Find a local business, request a spot, and follow your turn.
         </Text>
       </View>
 
+      <View style={styles.journeyStage} accessibilityLabel="Find a place, request a spot, follow your turn">
+        <View style={styles.journeyHead}><Text style={styles.journeyEyebrow}>YOUR VISIT, MADE SIMPLE</Text><Text style={styles.journeyEyebrow}>01 — 03</Text></View>
+        <View style={styles.journeyRow}>
+          <View style={styles.journeyPoint}><Text style={styles.journeyNumber}>01</Text><Text style={styles.journeyName}>Discover</Text></View>
+          <Text style={styles.journeyArrow}>→</Text>
+          <View style={styles.journeyPoint}><Text style={styles.journeyNumber}>02</Text><Text style={styles.journeyName}>Request</Text></View>
+          <Text style={styles.journeyArrow}>→</Text>
+          <View style={styles.journeyPoint}><Text style={styles.journeyNumber}>03</Text><Text style={styles.journeyName}>Visit</Text></View>
+        </View>
+        <Text style={styles.journeyFoot}>Your place is confirmed only when the business accepts.</Text>
+      </View>
       <Card style={styles.consumerCard}>
         <Text style={styles.consumerKicker}>FOR CUSTOMERS</Text>
         <Text style={styles.cardTitle}>Find a place for your next visit.</Text>
@@ -88,30 +99,41 @@ export default function WelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  hero: { gap: 5, paddingTop: 8, paddingBottom: 5 },
+
+  journeyStage: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 18, padding: 18, gap: 17 },
+  journeyHead: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
+  journeyEyebrow: { color: colors.brandStrong, fontSize: 10, letterSpacing: 1, fontWeight: "700" },
+  journeyRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 4 },
+  journeyPoint: { alignItems: "center", gap: 5, minWidth: 60 },
+  journeyNumber: { color: colors.brandStrong, fontSize: 22, fontWeight: "600", letterSpacing: -0.5 },
+  journeyName: { color: colors.secondary, fontSize: 11, fontWeight: "600" },
+  journeyArrow: { color: colors.subtle, fontSize: 17 },
+  journeyFoot: { color: colors.secondary, fontSize: 12, lineHeight: 18, borderTopColor: colors.border, borderTopWidth: 1, paddingTop: 12 },
+
+  hero: { gap: 7, paddingTop: 26, paddingBottom: 28, paddingHorizontal: 22, backgroundColor: "#251A23", borderRadius: 20, overflow: "hidden" },
   eyebrow: {
-    color: colors.brandStrong,
+    color: "#F4B4AA",
     fontSize: 10,
     letterSpacing: 1.3,
     fontWeight: "800",
     marginBottom: 5,
   },
   title: {
-    color: colors.ink,
+    color: "#FCF2F4",
     fontSize: 32,
     lineHeight: 38,
     letterSpacing: -0.8,
     fontWeight: "700",
   },
   subtitle: {
-    color: colors.ink,
+    color: "#F4B4AA",
     fontSize: 24,
     lineHeight: 30,
     letterSpacing: -0.5,
     fontWeight: "500",
   },
   description: {
-    color: colors.secondary,
+    color: "#D7C4CC",
     fontSize: 15,
     lineHeight: 22,
     marginTop: 5,
