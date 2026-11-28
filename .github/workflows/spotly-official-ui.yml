@@ -1,0 +1,58 @@
+name: Spotly frontend and Android UI checks
+
+on:
+  pull_request:
+    branches:
+      - main
+      - codex/spotly-production-refinement
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Consumer and merchant checks
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.21.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @spotly/types build
+      - run: pnpm --filter @spotly/consumer lint
+      - run: pnpm --filter @spotly/merchant lint
+      - name: Build static consumer and merchant apps
+        env:
+          NEXT_PUBLIC_API_URL: https://spotly-api-d1dr.onrender.com/api/v1
+          NEXT_PUBLIC_WS_URL: https://spotly-api-d1dr.onrender.com
+          NEXT_PUBLIC_SUPABASE_URL: https://gakryaaqvjkxmhfuueuu.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-build-placeholder
+          NEXT_PUBLIC_MERCHANT_URL: https://spotly-merchant-ob90.onrender.com
+          NEXT_PUBLIC_CONSUMER_URL: https://spotly-consumer-q21p.onrender.com
+        run: |
+          pnpm --filter @spotly/consumer build
+          pnpm --filter @spotly/merchant build
+
+  android:
+    name: Native UI type-check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.21.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @spotly/types build
+      - run: pnpm --filter @spotly/mobile type-check
