@@ -151,6 +151,7 @@ export default function ConsumerLayout({
             </span>
             <p>{footerCopy[1]}</p>
           </div>
+                  <a className="spotly-footer-business" href={env.NEXT_PUBLIC_MERCHANT_URL}>Spotly for businesses <Ic.Arrow size={15} /></a>
         </footer>
       </main>
       <nav
