@@ -674,3 +674,6 @@ h1,h2,h3,.consumer-editorial{font-family:var(--font-display),system-ui,sans-seri
 @media(max-width:920px){.spotly-connected-board{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.spotly-bridge-graphic{grid-column:1/-1;grid-row:2;flex-direction:row;padding:10px 12px}.spotly-bridge-graphic svg{width:88px;height:25px}.spotly-operator-preview{grid-column:2;grid-row:1}}
 @media(max-width:640px){.spotly-connected-section,.spotly-stock-section{margin:65px auto}.spotly-connected-header{gap:14px}.spotly-connected-board{display:flex;flex-direction:column}.spotly-visitor-preview,.spotly-operator-preview{min-height:390px}.spotly-bridge-graphic{flex-direction:row;min-height:64px}.spotly-stock-board,.spotly-stock-grid{grid-template-columns:1fr}.spotly-stock-product{min-height:240px}.spotly-product-illustration{height:130px}}
 @media(prefers-reduced-motion:reduce){.spotly-pass-stages span,.spotly-operator-actions button,.spotly-stock-controls button{transition:none}}
+
+/* System fallbacks keep text legible if the optional external typefaces are unavailable. */
+:root{--font-display:"DM Sans","Manrope","Segoe UI",Arial,sans-serif;--font-body:"Manrope","Segoe UI",Arial,sans-serif;--font-editorial:var(--font-display);--font-sans:var(--font-body)}
