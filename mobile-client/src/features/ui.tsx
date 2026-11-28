@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -19,26 +18,26 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../providers/AuthProvider";
 
 export const colors = {
-  page: "#faf7f2",
-  surface: "#fffdf9",
-  raised: "#eee6da",
-  ink: "#282723",
-  secondary: "#6a6259",
-  subtle: "#a29a90",
-  border: "#d8cfc2",
-  brand: "#b34c35",
-  brandStrong: "#963c29",
-  brandSoft: "#f4dfd8",
-  merchantBrand: "#176b60",
-  merchantBorder: "#c7d8ce",
-  merchantSoft: "#e8f0e8",
-  success: "#2f6b52",
-  successSoft: "#e1efe8",
-  warning: "#a5661b",
-  warningSoft: "#f8ecd8",
-  danger: "#b6443c",
-  dangerSoft: "#f8e1de",
-  white: "#fffdf9",
+  page: "#F8F2EC",
+  surface: "#FFFCF8",
+  raised: "#EDE2DD",
+  ink: "#302630",
+  secondary: "#66575F",
+  subtle: "#87737E",
+  border: "#DED2CC",
+  brand: "#65445D",
+  brandStrong: "#50354A",
+  brandSoft: "#F1E5ED",
+  merchantBrand: "#315E52",
+  merchantBorder: "#CCD6CE",
+  merchantSoft: "#DFEBE4",
+  success: "#32745B",
+  successSoft: "#E1EFE8",
+  warning: "#9A672B",
+  warningSoft: "#F8EBDC",
+  danger: "#B6444B",
+  dangerSoft: "#F7E2E4",
+  white: "#FFFCF8",
 };
 
 type PageFrameProps = {
@@ -78,8 +77,8 @@ export function PageFrame({
     <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
       <View style={styles.header}>
         <Pressable style={styles.brandLockup} onPress={() => router.replace("/")} accessibilityRole="button" accessibilityLabel="Spotly home">
-          <Image source={require("../../assets/spotly-app-icon.png")} style={styles.brandMark} resizeMode="contain" />
-          <Text style={styles.brandName}>Spotly</Text>
+          <View style={styles.brandMark} accessible={false}><View style={styles.logoDot}/><View style={styles.logoTopRule}/><View style={styles.logoBottomRule}/></View>
+          <Text style={styles.brandName}>spotly.</Text>
         </Pressable>
         {user ? (
           <Pressable onPress={handleSignOut} hitSlop={8} accessibilityRole="button">
@@ -215,17 +214,20 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.page },
   header: { minHeight: 60, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.page },
   brandLockup: { flexDirection: "row", alignItems: "center", gap: 10 },
-  brandMark: { width: 32, height: 32, borderRadius: 9, overflow: "hidden", backgroundColor: colors.page },
+  brandMark: { width: 33, height: 33, borderRadius: 11, borderWidth: 2, borderColor: colors.brand, position: "relative", backgroundColor: colors.surface },
+  logoDot: { position: "absolute", top: 8, left: 7, width: 5, height: 5, borderRadius: 3, backgroundColor: colors.brand },
+  logoTopRule: { position: "absolute", top: 10, left: 16, width: 7, height: 2, borderRadius: 1, backgroundColor: colors.brand },
+  logoBottomRule: { position: "absolute", top: 20, left: 8, width: 15, height: 2, borderRadius: 1, backgroundColor: colors.brand },
   brandName: { color: colors.ink, fontSize: 18, fontWeight: "700", letterSpacing: -0.4 },
   headerAction: { color: colors.brandStrong, fontWeight: "700", fontSize: 14 },
   scroll: { flex: 1 },
   content: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingTop: 24, paddingBottom: 34, gap: 18 },
   bottomNav: { minHeight: 62, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8, flexDirection: "row", gap: 10, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface },
-  navItem: { flex: 1, alignItems: "center", justifyContent: "center", borderRadius: 8 },
+  navItem: { flex: 1, alignItems: "center", justifyContent: "center", borderRadius: 12 },
   navItemActive: { backgroundColor: colors.brandSoft },
   navLabel: { color: colors.secondary, fontWeight: "700", fontSize: 13 },
   navLabelActive: { color: colors.brandStrong },
-  button: { minHeight: 48, paddingHorizontal: 18, borderRadius: 9, alignItems: "center", justifyContent: "center", alignSelf: "flex-start" },
+  button: { minHeight: 48, paddingHorizontal: 18, borderRadius: 14, alignItems: "center", justifyContent: "center", alignSelf: "flex-start" },
   buttonPrimary: { backgroundColor: colors.brand },
   buttonSecondary: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   buttonQuiet: { backgroundColor: "transparent" },
@@ -237,9 +239,9 @@ const styles = StyleSheet.create({
   buttonDangerLabel: { color: colors.white },
   fieldWrap: { gap: 7 },
   fieldLabel: { color: colors.ink, fontWeight: "700", fontSize: 13 },
-  fieldInput: { minHeight: 48, paddingHorizontal: 13, paddingVertical: 10, borderWidth: 1, borderColor: colors.border, borderRadius: 8, color: colors.ink, backgroundColor: colors.surface, fontSize: 15 },
+  fieldInput: { minHeight: 48, paddingHorizontal: 13, paddingVertical: 10, borderWidth: 1, borderColor: colors.border, borderRadius: 12, color: colors.ink, backgroundColor: colors.surface, fontSize: 15 },
   fieldHint: { color: colors.secondary, fontSize: 12 },
-  card: { padding: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 12, gap: 10 },
+  card: { padding: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 17, gap: 10 },
   notice: { padding: 13, backgroundColor: colors.warningSoft, borderWidth: 1, borderColor: colors.border, borderRadius: 9 },
   noticeError: { backgroundColor: colors.dangerSoft, borderColor: colors.danger },
   noticeSuccess: { backgroundColor: colors.successSoft, borderColor: colors.success },
@@ -248,6 +250,6 @@ const styles = StyleSheet.create({
   loadingLabel: { color: colors.secondary, fontSize: 14 },
   pageHeading: { gap: 8 },
   kicker: { color: colors.brandStrong, fontSize: 11, letterSpacing: 1.4, fontWeight: "800" },
-  pageTitle: { color: colors.ink, fontSize: 32, lineHeight: 38, letterSpacing: -0.8, fontWeight: "700" },
+  pageTitle: { color: colors.ink, fontSize: 32, lineHeight: 40, letterSpacing: -0.6, fontWeight: "600" },
   pageSubtitle: { maxWidth: 620, color: colors.secondary, fontSize: 15, lineHeight: 22 },
 });
