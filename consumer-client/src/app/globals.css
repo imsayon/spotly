@@ -579,3 +579,12 @@ h1,h2,h3,.consumer-editorial{font-family:var(--font-display),system-ui,sans-seri
 @keyframes spotly-route{to{stroke-dashoffset:-240}}
 @media(max-width:960px){.spotly-business-link{display:none}.marketing-hero{border-radius:17px;margin-top:12px}.spotly-neighborhood-map{height:210px}}
 @media(prefers-reduced-motion:reduce){.spotly-neighborhood-route{animation:none}.spotly-map-stop{transition:none}}
+
+
+.spotly-footer-business{display:inline-flex;align-items:center;gap:7px;align-self:center;color:var(--brand-strong);text-decoration:none;font-size:12px;font-weight:700;white-space:nowrap}
+.spotly-footer-business:hover{text-decoration:underline}
+.consumer-ticket{border-radius:20px;overflow:hidden}
+.consumer-token strong{font-family:var(--font-display),sans-serif;font-weight:600;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.consumer-verification-card{border-radius:17px}
+.consumer-verification-card img{display:block;max-width:100%;height:auto;border-radius:10px;background:#fff;padding:10px}
+@media(max-width:600px){.spotly-footer-business{align-self:flex-start;white-space:normal}}
