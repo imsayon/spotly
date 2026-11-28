@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { animate, animeReveal, BrandMark, Ic, motionEnabled } from "@spotly/ui";
 import { useAuthStore } from "@/store/auth.store";
 import { env } from "@/lib/env";
+import UnifiedVisitStory from "@/components/UnifiedVisitStory";
 
 const steps = [
   ["01", "Request", "Send your request to the outlet."],
@@ -199,6 +200,8 @@ export default function LandingPage() {
             ))}
           </div>
         </section>
+
+        <UnifiedVisitStory />
 
         <section
           className="marketing-section"
