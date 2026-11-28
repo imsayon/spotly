@@ -13,7 +13,7 @@ const config: ExpoConfig = {
     versionCode: 5,
     adaptiveIcon: {
       foregroundImage: "./assets/spotly-adaptive-icon.png",
-      backgroundColor: "#faf7f2",
+      backgroundColor: "#F8F2EC",
     },
   },
   plugins: [
