@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { animate, BrandMark, Ic, motionEnabled, ToastContainer, useToasts } from "@spotly/ui";
 import { useAuthStore } from "@/store/auth.store";
 import { useQueueStore } from "@/store/queue.store";
+import { env } from "@/lib/env";
 
 const nav = [
   { href: "/home", label: "Discover", icon: Ic.Search },
@@ -108,6 +109,7 @@ export default function ConsumerLayout({
           ))}
         </nav>
         <div className="consumer-redesign-actions">
+          <a className="consumer-button quiet spotly-business-link" href={env.NEXT_PUBLIC_MERCHANT_URL} aria-label="Visit Spotly for businesses">For businesses <Ic.Arrow size={14} /></a>
           <span className="consumer-kicker" aria-live="polite">
             {firstName}
           </span>
