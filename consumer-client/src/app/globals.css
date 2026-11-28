@@ -600,3 +600,77 @@ h1,h2,h3,.consumer-editorial{font-family:var(--font-display),system-ui,sans-seri
 .spotly-auth-context p{margin:0;color:var(--text-secondary);font-size:12px;line-height:1.55}
 .spotly-auth-switch{display:inline-flex;align-items:center;gap:7px;justify-content:center;color:var(--brand-strong);font-size:12px;font-weight:700;text-decoration:none}
 .spotly-auth-switch:hover{text-decoration:underline}
+
+
+/* GRAND FINALE: one local visit, represented consistently across both roles. */
+.spotly-connected-section,.spotly-stock-section{max-width:1280px;margin:90px auto;padding:0 clamp(18px,4vw,52px);min-width:0}
+.spotly-connected-header{display:flex;justify-content:space-between;align-items:end;gap:35px;flex-wrap:wrap;margin-bottom:26px}
+.spotly-experience-eyebrow{display:block;font-size:10px;font-weight:750;letter-spacing:.15em;color:var(--brand-strong);margin-bottom:18px}
+.spotly-connected-header h2,.spotly-stock-intro h2{max-width:680px;font-family:var(--font-display),sans-serif;font-weight:600;font-size:clamp(38px,5.3vw,75px);letter-spacing:-.032em;line-height:1.1;margin:0}
+.spotly-connected-header h2 span{color:var(--brand)}
+.spotly-connected-header>p{max-width:350px;color:var(--text-secondary);font-size:15px;line-height:1.7;margin:0 0 6px}
+.spotly-connected-board{display:grid;grid-template-columns:minmax(0,1fr) 110px minmax(0,1fr);align-items:stretch;gap:0;border:1px solid var(--border);border-radius:23px;overflow:hidden;box-shadow:var(--shadow);background:var(--surface)}
+.spotly-visitor-preview,.spotly-operator-preview{padding:clamp(22px,3vw,40px);display:flex;flex-direction:column;min-width:0}
+.spotly-visitor-preview{background:#2A1D27;color:#F8F0F3}
+.spotly-preview-topline{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:9px;font-weight:700;letter-spacing:.11em;opacity:.7;line-height:1.5}
+.spotly-visitor-name{font-size:13px;margin-top:34px;font-weight:700;letter-spacing:-.01em}
+.spotly-visitor-name span{font-weight:500;opacity:.6}
+.spotly-visitor-number{display:grid;align-content:start;gap:5px;margin:19px 0 25px}
+.spotly-visitor-number small{font-size:10px;letter-spacing:.15em;color:#D8BECB}
+.spotly-visitor-number strong{font-family:var(--font-display),sans-serif;font-size:clamp(65px,8vw,116px);font-weight:600;line-height:1;letter-spacing:-.055em;font-variant-numeric:tabular-nums;color:#F5AAA3}
+.spotly-visitor-state{border-top:1px solid #674D5E;padding-top:22px;min-height:177px}
+.spotly-visitor-state small{font-size:10px;letter-spacing:.12em;color:#E2C7CF}
+.spotly-visitor-state h3{font:600 clamp(22px,2.4vw,31px)/1.15 var(--font-display),sans-serif;letter-spacing:-.022em;margin:9px 0}
+.spotly-visitor-state p{color:#D9C8D0;line-height:1.6;font-size:13px;max-width:340px;margin:0}
+.spotly-verified-flag{display:inline-flex;padding:7px 10px;border:1px solid #B1D5BE;border-radius:99px;color:#C4ECD0;font-size:11px;margin-top:16px}
+.spotly-pass-stages{display:flex;gap:6px;margin-top:auto;padding-top:25px}
+.spotly-pass-stages span{height:4px;flex:1;background:#604657;border-radius:4px;transition:background .35s}
+.spotly-pass-stages span.is-complete{background:#F4A99F}
+.spotly-bridge-graphic{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#EEE7E3;color:#745365;gap:8px;min-width:0;padding:16px 7px}
+.spotly-bridge-graphic>span{font-size:9px;line-height:1.6;text-align:center;letter-spacing:.12em;font-weight:750}
+.spotly-bridge-graphic svg{width:100%;height:128px}
+.spotly-bridge-graphic small{font-size:10px;text-align:center;line-height:1.4}
+.spotly-operator-preview{background:#EFF1EA;color:#193B33}
+.spotly-operator-title{font:600 clamp(23px,2.6vw,33px)/1.17 var(--font-display),sans-serif;margin:33px 0 20px;letter-spacing:-.03em}
+.spotly-operator-token{display:flex;align-items:center;gap:14px;padding:16px;background:#FBFCF8;border:1px solid #CDD8CC;border-radius:14px}
+.spotly-operator-token>span{font:600 clamp(35px,3vw,49px)/1 var(--font-display),sans-serif;letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:#335D53}
+.spotly-operator-token>div{display:grid;gap:5px;min-width:0}
+.spotly-operator-token small{font-size:9px;letter-spacing:.09em;color:#668079}
+.spotly-operator-token strong{font-size:12px;line-height:1.4;color:#2C5146}
+.spotly-operator-message{font-size:13px;color:#566E63;line-height:1.65;margin:20px 0;min-height:44px}
+.spotly-operator-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.spotly-operator-actions button,.spotly-stock-controls button{min-height:44px;cursor:pointer;border-radius:11px;font:700 12px/1.3 var(--font-body),sans-serif;transition:transform .18s ease,background .18s ease;white-space:normal}
+.spotly-operator-actions button:active,.spotly-stock-controls button:active{transform:scale(.97)}
+.spotly-operator-actions button:disabled,.spotly-stock-controls button:disabled{opacity:.48;cursor:not-allowed}
+.spotly-action-primary{background:#315E52;border:1px solid #315E52;color:#FFF}
+.spotly-action-primary,.spotly-action-secondary,.spotly-action-tertiary{padding:0 14px}
+.spotly-action-secondary{background:#FBFCF8;border:1px solid #C6D3C9;color:#315E52}
+.spotly-action-tertiary{background:transparent;border:1px solid transparent;color:#45655B}
+.spotly-ledger-footer{font-size:10px;color:#73887E;border-top:1px solid #C8D6C9;padding-top:16px;margin-top:24px;line-height:1.55}
+.spotly-stock-section{border-radius:26px;background:#211820;color:#F6EBF0;padding:clamp(24px,5vw,62px);overflow:hidden}
+.spotly-stock-intro{max-width:800px}
+.spotly-stock-intro .spotly-experience-eyebrow{color:#F1B2AB}
+.spotly-stock-intro h2{color:#F6EBF0}
+.spotly-stock-intro h2 span{color:#F3ADA5}
+.spotly-stock-intro>p{max-width:550px;color:#CDBBC5;font-size:15px;line-height:1.7;margin:18px 0}
+.spotly-future-chip{display:inline-flex;font-size:11px;padding:9px 12px;border:1px solid #695261;border-radius:99px;color:#E5CAD5}
+.spotly-stock-board{display:grid;grid-template-columns:minmax(230px,.85fr) minmax(0,1.15fr);gap:15px;margin-top:36px}
+.spotly-stock-product{display:flex;flex-direction:column;background:#342733;border:1px solid #584655;border-radius:18px;padding:25px}
+.spotly-stock-product>span,.spotly-stock-status small,.spotly-stock-grid button span{font-size:10px;letter-spacing:.13em;color:#C2A9B7}
+.spotly-stock-product>strong{font:600 23px/1.2 var(--font-display),sans-serif;margin-top:15px}
+.spotly-stock-product>small{color:#BDABB4;font-size:11px;margin-top:6px}
+.spotly-product-illustration{height:185px;display:grid;place-items:center;background:radial-gradient(circle at center,#604359,#30252F 60%);margin:18px 0;border-radius:14px}
+.spotly-product-box{display:grid;align-content:space-between;justify-content:center;gap:16px;width:103px;height:134px;transform:rotate(-9deg);border:2px solid #E7B1A9;border-radius:6px;background:linear-gradient(145deg,#E9CEC7,#B9829B);color:#392734;padding:17px 12px;box-shadow:18px 15px 27px #160F16}
+.spotly-product-box span{font-size:10px;letter-spacing:.15em}.spotly-product-box strong{font-size:44px;line-height:1;font-weight:600}
+.spotly-stock-controls{display:flex;flex-direction:column;gap:13px;border-radius:18px;background:#332632;border:1px solid #594454;padding:clamp(19px,3vw,30px)}
+.spotly-stock-status h3{font:600 clamp(21px,2.2vw,30px)/1.18 var(--font-display),sans-serif;letter-spacing:-.025em;margin:12px 0 9px}
+.spotly-stock-status p{margin:0;color:#D3BBC9;font-size:13px;line-height:1.6;min-height:52px}
+.spotly-stock-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.spotly-stock-grid button{display:grid;gap:12px;text-align:left;min-height:98px;padding:16px;border:1px solid #8E7586;background:#473448;color:#FCF1F4}
+.spotly-stock-grid button span{color:#DABBC7}.spotly-stock-grid button strong{font-size:14px;line-height:1.3}
+.spotly-stock-footer{display:flex;flex-wrap:wrap;gap:8px}
+.spotly-stock-footer button{padding:10px 12px;background:#F5E9ED;color:#30232E;border:1px solid #E5D2DE}
+.spotly-stock-disclaimer{font-size:11px;color:#B7A2AE;line-height:1.55;border-top:1px solid #5A4857;margin:9px 0 0;padding-top:15px}
+@media(max-width:920px){.spotly-connected-board{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.spotly-bridge-graphic{grid-column:1/-1;grid-row:2;flex-direction:row;padding:10px 12px}.spotly-bridge-graphic svg{width:88px;height:25px}.spotly-operator-preview{grid-column:2;grid-row:1}}
+@media(max-width:640px){.spotly-connected-section,.spotly-stock-section{margin:65px auto}.spotly-connected-header{gap:14px}.spotly-connected-board{display:flex;flex-direction:column}.spotly-visitor-preview,.spotly-operator-preview{min-height:390px}.spotly-bridge-graphic{flex-direction:row;min-height:64px}.spotly-stock-board,.spotly-stock-grid{grid-template-columns:1fr}.spotly-stock-product{min-height:240px}.spotly-product-illustration{height:130px}}
+@media(prefers-reduced-motion:reduce){.spotly-pass-stages span,.spotly-operator-actions button,.spotly-stock-controls button{transition:none}}
