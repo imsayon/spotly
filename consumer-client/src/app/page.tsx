@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { animate, animeReveal, BrandMark, Ic, motionEnabled } from "@spotly/ui";
 import { useAuthStore } from "@/store/auth.store";
@@ -36,12 +36,8 @@ const categories = [
 
 export default function LandingPage() {
   const router = useRouter();
-  const { user, loading } = useAuthStore();
+  const { user } = useAuthStore();
   const pageRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    if (!loading && user) router.replace("/home");
-  }, [loading, router, user]);
 
   useLayoutEffect(() => {
     const page = pageRef.current;
