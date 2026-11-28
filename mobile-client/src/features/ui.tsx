@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -77,7 +78,7 @@ export function PageFrame({
     <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
       <View style={styles.header}>
         <Pressable style={styles.brandLockup} onPress={() => router.replace("/")} accessibilityRole="button" accessibilityLabel="Spotly home">
-          <View style={styles.brandMark} accessible={false}><View style={styles.logoDot}/><View style={styles.logoTopRule}/><View style={styles.logoBottomRule}/></View>
+          <Image source={require("../../assets/spotly-app-icon.png")} style={styles.brandMark} resizeMode="contain" />
           <Text style={styles.brandName}>spotly.</Text>
         </Pressable>
         {user ? (
@@ -214,10 +215,7 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.page },
   header: { minHeight: 60, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.page },
   brandLockup: { flexDirection: "row", alignItems: "center", gap: 10 },
-  brandMark: { width: 33, height: 33, borderRadius: 11, borderWidth: 2, borderColor: colors.brand, position: "relative", backgroundColor: colors.surface },
-  logoDot: { position: "absolute", top: 8, left: 7, width: 5, height: 5, borderRadius: 3, backgroundColor: colors.brand },
-  logoTopRule: { position: "absolute", top: 10, left: 16, width: 7, height: 2, borderRadius: 1, backgroundColor: colors.brand },
-  logoBottomRule: { position: "absolute", top: 20, left: 8, width: 15, height: 2, borderRadius: 1, backgroundColor: colors.brand },
+  brandMark: { width: 34, height: 34, borderRadius: 11, overflow: "hidden", backgroundColor: colors.brand },
   brandName: { color: colors.ink, fontSize: 18, fontWeight: "700", letterSpacing: -0.4 },
   headerAction: { color: colors.brandStrong, fontWeight: "700", fontSize: 14 },
   scroll: { flex: 1 },
