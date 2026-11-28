@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { env } from "@/lib/env";
 import { useRouter } from "next/navigation";
 import { animeReveal, BrandMark, Ic } from "@spotly/ui";
 import { useAuthStore } from "@/store/auth.store";
@@ -423,6 +424,12 @@ function AuthFrame({
         <p>{subtitle}</p>
         {children}
       </section>
+      <div className="spotly-auth-context" aria-label="How this Spotly experience works">
+        <span>YOUR SPOTLY EXPERIENCE</span>
+        <strong>Review requests · Call the next visitor · Complete a visit</strong>
+        <p>The customer and the counter follow the same confirmed queue.</p>
+      </div>
+      <Link className="spotly-auth-switch" href={env.NEXT_PUBLIC_CONSUMER_URL}>For customers <Ic.Arrow size={14} /></Link>
       <Link className="auth-page-back" href="/">
         Return to Spotly business
       </Link>
