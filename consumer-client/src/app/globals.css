@@ -588,3 +588,6 @@ h1,h2,h3,.consumer-editorial{font-family:var(--font-display),system-ui,sans-seri
 .consumer-verification-card{border-radius:17px}
 .consumer-verification-card img{display:block;max-width:100%;height:auto;border-radius:10px;background:#fff;padding:10px}
 @media(max-width:600px){.spotly-footer-business{align-self:flex-start;white-space:normal}}
+
+/* Resolve font variables on the body, where next/font registers them. */
+.spotly-app{--font-editorial:var(--font-display);--font-sans:var(--font-body)}
