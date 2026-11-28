@@ -56,3 +56,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @spotly/types build
       - run: pnpm --filter @spotly/mobile type-check
+      - name: Bundle Android application
+        env:
+          CI: "1"
+          EXPO_PUBLIC_API_URL: https://spotly-api-d1dr.onrender.com/api/v1
+          EXPO_PUBLIC_SUPABASE_URL: https://gakryaaqvjkxmhfuueuu.supabase.co
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-build-placeholder
+        run: pnpm --filter @spotly/mobile exec expo export --platform android --output-dir ./dist-ci
+
