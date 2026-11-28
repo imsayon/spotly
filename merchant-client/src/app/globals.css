@@ -473,3 +473,6 @@ h1,h2,h3,.merchant-editorial{font-family:var(--font-display),system-ui,sans-seri
 .spotly-auth-context p{margin:0;color:var(--text-secondary);font-size:12px;line-height:1.55}
 .spotly-auth-switch{display:inline-flex;align-items:center;gap:7px;justify-content:center;color:var(--brand-strong);font-size:12px;font-weight:700;text-decoration:none}
 .spotly-auth-switch:hover{text-decoration:underline}
+
+/* System fallbacks keep text legible if the optional external typefaces are unavailable. */
+:root{--font-display:"DM Sans","Manrope","Segoe UI",Arial,sans-serif;--font-body:"Manrope","Segoe UI",Arial,sans-serif;--font-editorial:var(--font-display);--font-sans:var(--font-body)}
