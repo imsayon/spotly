@@ -1,176 +1,30 @@
 "use client";
-
-import React, { useEffect, useRef } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { animate, BrandMark, Ic, motionEnabled, ToastContainer, useToasts } from "@spotly/ui";
+import { BrandMark, Ic, ToastContainer, useToasts } from "@spotly/ui";
 import { useAuthStore } from "@/store/auth.store";
 import { useQueueStore } from "@/store/queue.store";
 import { env } from "@/lib/env";
-
-const nav = [
-  { href: "/home", label: "Discover", icon: Ic.Search },
-  { href: "/home/queue", label: "Your turn", icon: Ic.Clock },
-  { href: "/home/favorites", label: "Saved", icon: Ic.Heart },
-  { href: "/home/profile", label: "Account", icon: Ic.User },
-];
-
-export default function ConsumerLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const pathname = usePathname();
-  const router = useRouter();
-  const { user, profile, identityError, signOut } = useAuthStore();
-  const { toasts, add } = useToasts();
-  const myEntry = useQueueStore((state) => state.myEntry);
-  const fetchActiveEntry = useQueueStore((state) => state.fetchActiveEntry);
-  const clearActive = useQueueStore((state) => state.clearActive);
-  const contentRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    if (user) void fetchActiveEntry();
-    else clearActive();
-  }, [clearActive, fetchActiveEntry, user]);
-
-  useEffect(() => {
-    const content = contentRef.current;
-    if (!content || !motionEnabled()) return;
-    const animation = animate(content, {
-      opacity: [0, 1],
-      translateY: [10, 0],
-      duration: 360,
-      ease: "out(3)",
-    });
-    return () => {
-      animation.revert();
-    };
-  }, [pathname]);
-
-  const firstName =
-    profile?.name?.split(" ")[0] || user?.email?.split("@")[0] || "there";
-  const isActive = (href: string) =>
-    href === "/home" ? pathname === "/home" : pathname.startsWith(href);
-  const footerVariant = pathname.includes("/queue")
-    ? "queue"
-    : pathname.includes("/favorites")
-      ? "saved"
-      : pathname.includes("/profile")
-        ? "account"
-        : "discover";
-  const footerCopy = {
-    discover: ["Find your next local stop", "A clearer route to the places you already need."],
-    queue: ["Your turn, without the guesswork", "Keep moving until the counter calls you in."],
-    saved: ["Keep the places that fit", "Good local habits are worth returning to."],
-    account: ["Your details, on your terms", "A useful account stays quiet until you need it."],
-  }[footerVariant];
-
-  const handleSignOut = async () => {
-    add("Signing out…", "info");
-    try {
-      await signOut();
-    } catch {
-      add("Sign out failed. Please try again.", "error");
-    }
-  };
-
-  return (
-    <div className="consumer-redesign-shell">
-      <header className="consumer-redesign-header">
-        <Link
-          className="consumer-redesign-brand"
-          href="/"
-          aria-label="Spotly home"
-        >
-          <span className="consumer-redesign-mark">
-            <BrandMark />
-          </span>
-          <span>spotly.</span>
-        </Link>
-        <nav className="consumer-redesign-nav" aria-label="Consumer navigation">
-          {nav.map(({ href, label }) => (
-            <Link
-              key={href}
-              aria-current={isActive(href) ? "page" : undefined}
-              className={isActive(href) ? "is-active" : ""}
-              href={href}
-            >
-              {label}
-              {href === "/home/queue" && myEntry ? (
-                <span
-                  aria-label="Active queue"
-                  style={{ marginLeft: 6, color: "var(--success)" }}
-                >
-                  ●
-                </span>
-              ) : null}
-            </Link>
-          ))}
-        </nav>
-        <div className="consumer-redesign-actions">
-          <a className="consumer-button quiet spotly-business-link" href={env.NEXT_PUBLIC_MERCHANT_URL} aria-label="Visit Spotly for businesses">For businesses <Ic.Arrow size={14} /></a>
-          <span className="consumer-kicker" aria-live="polite">
-            {firstName}
-          </span>
-          <button
-            className="consumer-redesign-account"
-            onClick={() => router.push("/home/profile")}
-            aria-label="Open account"
-          >
-            {firstName[0]?.toUpperCase()}
-          </button>
-          {user ? (
-            <button className="consumer-button quiet" onClick={handleSignOut}>
-              Sign out
-            </button>
-          ) : (
-            <Link className="consumer-button quiet" href="/auth/sign-in">
-              Sign in
-            </Link>
-          )}
-        </div>
-      </header>
-      <main ref={contentRef} className="consumer-redesign-content">
-        {identityError ? (
-          <div role="alert" className="consumer-inline-error">
-            {identityError}{" "}
-            <button
-              className="consumer-button quiet"
-              onClick={() => window.location.reload()}
-            >
-              Retry account
-            </button>
-          </div>
-        ) : null}
-        {children}
-        <footer className={`workspace-footer workspace-footer-${footerVariant}`}>
-          <div>
-            <span className="workspace-footer-kicker">
-              {footerCopy[0]}
-            </span>
-            <p>{footerCopy[1]}</p>
-          </div>
-                  <a className="spotly-footer-business" href={env.NEXT_PUBLIC_MERCHANT_URL}>Spotly for businesses <Ic.Arrow size={15} /></a>
-        </footer>
-      </main>
-      <nav
-        className="consumer-redesign-mobile-nav"
-        aria-label="Mobile navigation"
-      >
-        {nav.map(({ href, label, icon: Icon }) => (
-          <Link
-            key={href}
-            aria-current={isActive(href) ? "page" : undefined}
-            className={isActive(href) ? "is-active" : ""}
-            href={href}
-          >
-            <Icon size={18} />
-            <span>{label}</span>
-          </Link>
-        ))}
-      </nav>
-      <ToastContainer toasts={toasts} />
-    </div>
-  );
+import "./official-app.css";
+const NAV=[
+ {href:"/home",label:"Discover",icon:Ic.Search},
+ {href:"/home/queue",label:"Your pass",icon:Ic.Clock},
+ {href:"/home/favorites",label:"Saved places",icon:Ic.Heart},
+ {href:"/home/history",label:"Past visits",icon:Ic.Activity},
+ {href:"/home/profile",label:"Account",icon:Ic.User},
+] as const;
+export default function ConsumerLayout({children}:{children:ReactNode}){
+ const path=usePathname();const router=useRouter();const {user,profile,signOut,identityError}=useAuthStore();
+ const active=useQueueStore(s=>s.myEntry),fetchActive=useQueueStore(s=>s.fetchActiveEntry),clearActive=useQueueStore(s=>s.clearActive);
+ const [mobileOpen,setMobileOpen]=useState(false);const {toasts,add}=useToasts();
+ useEffect(()=>{if(user)void fetchActive();else clearActive()},[user,fetchActive,clearActive]);
+ const name=profile?.name?.split(" ")[0]||user?.email?.split("@")[0]||"Guest";
+ const current=(href:string)=>href==="/home"?path==="/home":path.startsWith(href);
+ async function logout(){try{await signOut();router.push("/")}catch{add("We could not sign you out. Please try again.","error")}}
+ return <div className="of-consumer">
+   <header className="of-header"><Link className="of-brand" href="/" aria-label="Spotly consumer landing"><span className="of-mark"><BrandMark/></span><strong>spotly<span>.</span></strong></Link><div className="of-header-middle"><span>YOUR NEIGHBORHOOD</span><i/><b>PERSONAL SPACE</b></div><div className="of-header-right"><a className="of-header-business" href={env.NEXT_PUBLIC_MERCHANT_URL}>For businesses ↗</a><button className="of-avatar" onClick={()=>router.push("/home/profile")} aria-label="My profile">{name.charAt(0).toUpperCase()}</button><button className="of-menu-toggle" onClick={()=>setMobileOpen(!mobileOpen)} aria-expanded={mobileOpen}>Menu <Ic.Menu size={16}/></button></div></header>
+   <div className="of-layout"><aside className={"of-sidebar "+(mobileOpen?"open":"")}><div className="of-sidebar-head">YOUR SPOTLY SPACE <span>01 / 05</span></div><nav aria-label="Consumer workspace navigation">{NAV.map(({href,label,icon:Icon},i)=><Link onClick={()=>setMobileOpen(false)} href={href} key={href} aria-current={current(href)?"page":undefined} className={current(href)?"selected":""}><Icon size={17}/><span>{label}</span>{href==="/home/queue"&&active?<small className="of-activity-signal" aria-label="Active ticket"/>:null}<b>0{i+1}</b></Link>)}</nav><div className="of-sidebar-insight"><span>YOUR NEXT STOP</span><h3>{active?"Keep your pass close.":"Find a place worth the visit."}</h3><p>{active?"The business controls your confirmed turn. Follow it in your digital pass.":"Explore local services without guesswork about their queue."}</p><Link href={active?"/home/queue":"/home"}>Open {active?"your pass":"discovery"} ↗</Link></div><div className="of-sidebar-bottom"><a href={env.NEXT_PUBLIC_MERCHANT_URL}>Spotly for business ↗</a>{user?<button onClick={()=>void logout()}>Sign out</button>:<Link href="/auth/sign-in">Sign in</Link>}</div></aside><main className="of-content">{identityError?<div role="alert" className="of-error">{identityError}</div>:null}{children}<footer className="of-footer"><span>SPOTLY / YOUR DAY, YOUR TURN.</span><p>One clear visit at a time.</p><Link href="/">Back to the Spotly landing ↗</Link></footer></main></div>
+   <nav className="of-mobile-nav" aria-label="Consumer mobile navigation">{NAV.slice(0,4).map(({href,label,icon:Icon})=><Link key={href} href={href} className={current(href)?"selected":""} aria-current={current(href)?"page":undefined}><Icon size={18}/><span>{label}</span></Link>)}</nav>
+   <ToastContainer toasts={toasts}/></div>
 }
