@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const { chromium } = require('playwright');
 const now = new Date().toISOString();
 const user = { id: '00000000-0000-4000-8000-000000000001', email: 'review@example.test', aud: 'authenticated', role: 'authenticated', app_metadata: { provider: 'email' }, user_metadata: { full_name: 'Sam' }, created_at: now };
-const outlets = [{ id: 'o1', merchantId: 'm1', name: 'Main outlet', address: '12 Main Street', isActive: true, openTime: '09:00', closeTime: '21:00', timezone: 'Asia/Kolkata', lat: 12.97, lng: 77.59 }, { id: 'o2', merchantId: 'm1', name: 'North outlet', address: '8 North Road', isActive: false, openTime: '10:00', closeTime: '20:00', timezone: 'Asia/Kolkata' }];
+const outlets = [{ id: 'o1', merchantId: 'm1', name: 'Main outlet', address: '12 Main Street', isActive: true, openTime: '09:00', closeTime: '21:00', timezone: 'Asia/Kolkata', lat: 22.5726, lng: 88.3639 }, { id: 'o2', merchantId: 'm1', name: 'North outlet', address: '8 North Road', isActive: false, openTime: '10:00', closeTime: '20:00', timezone: 'Asia/Kolkata' }];
 const merchant = { id: 'm1', ownerId: user.id, name: 'Corner House', category: 'Coffee', description: 'Your neighborhood coffee shop. Drop in for a good cup and a little time to yourself.', address: '12 Main Street', phone: '+919999999999', lat: 12.97, lng: 77.59, outlets };
 const entries = [['e1', 41, 'CALLED'], ['e2', 42, 'WAITING'], ['e3', 43, 'WAITING'], ['e4', 44, 'PENDING_ACCEPTANCE']].map(([id, tokenNumber, status]) => ({ id, tokenNumber, status, outletId: 'o1', userId: user.id, createdAt: now, outlet: outlets[0] }));
 const fixtures = {
@@ -81,6 +81,15 @@ const suites = [
           assert.deepEqual(errors, [], JSON.stringify(result));
           await page.screenshot({ path: `/tmp/spotly-ui-qa/final-${role}-${path.replace(/\W+/g, '-')}-${width}.png`, fullPage: true });
           if (role === 'consumer' && path.includes('scope=global')) {
+            const map = page.locator('.of-map-pane .leaflet-container');
+            await map.waitFor();
+            assert((await map.boundingBox()).height >= 360, 'Map must retain a usable height');
+            const marker = page.locator('.of-map-pane .spotly-map-div-icon').first();
+            await marker.waitFor();
+            const bounds = await marker.boundingBox(), area = await map.boundingBox();
+            assert(bounds.x >= area.x && bounds.x <= area.x + area.width && bounds.y >= area.y && bounds.y <= area.y + area.height, 'Global results must center the outlet, not the default city');
+            assert.equal(await page.locator('.of-pass-track .reached').count(), 2);
+
             await page.getByRole('button', { name: 'Coffee', exact: true }).click();
             await page.waitForFunction(() => document.querySelectorAll('.of-place').length === 1);
             assert.equal(await page.getByRole('button', { name: 'Services', exact: true }).isVisible(), true);
@@ -99,6 +108,27 @@ const suites = [
         fail = false;
         await page.getByRole('button', { name: /retry|try again/i }).click();
         await page.getByText(/no .*places|no .*outlets|no .*results/i).first().waitFor();
+      }
+      if (role === 'merchant') {
+        let category = null, rejectCreate = true;
+        await context.route('**/api/v1/menu/outlet/o1', route => route.fulfill({ json: { data: category ? [category] : [] } }));
+        await context.route('**/api/v1/menu/category', route => {
+          assert.deepEqual(route.request().postDataJSON(), { outletId: 'o1', name: 'Acceptance services' });
+          if (rejectCreate) return route.fulfill({ status: 503, json: { message: 'Deliberate category write failure' } });
+          category = { id: 'acceptance-category', outletId: 'o1', name: 'Acceptance services', items: [] };
+          return route.fulfill({ json: { data: category } });
+        });
+        await page.goto(`http://localhost:${port}/dashboard/inventory`);
+        await page.getByRole('button', { name: 'Add category', exact: true }).click();
+        assert.equal(await page.getByRole('button', { name: 'Save category', exact: true }).isDisabled(), true);
+        await page.getByLabel('Category name', { exact: true }).fill('Acceptance services');
+        await page.getByRole('button', { name: 'Save category', exact: true }).click();
+        await page.getByRole('alert').filter({ hasText: 'Category creation could not be confirmed' }).waitFor();
+        assert.equal(await page.getByLabel('Category name', { exact: true }).inputValue(), 'Acceptance services');
+        rejectCreate = false;
+        await page.getByRole('button', { name: 'Save category', exact: true }).click();
+        await page.getByRole('heading', { name: 'Acceptance services', exact: true }).waitFor();
+        assert.equal(await page.getByLabel('Category name', { exact: true }).count(), 0);
       }
       await context.close();
     }
@@ -144,5 +174,5 @@ const suites = [
     fs.writeFileSync('/tmp/spotly-ui-qa/final-render-results.json', JSON.stringify(results, null, 2));
     await browser.close();
   }
-  console.log(`PASS: ${results.length} production-route renders; navigation, discovery filters, error recovery and signed-out redirect passed. Fixtures only.`);
+  console.log(`PASS: ${results.length} production-route renders; navigation, visible outlet maps, discovery filters, category write recovery and signed-out redirect passed. Fixtures only.`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

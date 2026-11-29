@@ -82,7 +82,7 @@ function MapViewport({ center, suppressNextMove }: Pick<MapDiscoveryProps, "cent
 		if (lastCenter.current === key) return
 		lastCenter.current = key
 		suppressNextMove.current = true
-		map.flyTo(center, Math.max(map.getZoom(), 12), { duration: 0.55 })
+		map.flyTo(center, Math.max(map.getZoom(), 12), { duration: 0.55, animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches })
 	}, [center, map, suppressNextMove])
 	return null
 }

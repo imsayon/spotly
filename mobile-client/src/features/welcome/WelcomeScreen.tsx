@@ -1,6 +1,6 @@
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Card, colors, PageFrame } from "../ui";
 import { Eyebrow, HeroPanel, palette, SectionHeading } from "../experience";
 
@@ -53,7 +53,7 @@ export default function WelcomeScreen() {
       <View style={styles.passPreview} accessible accessibilityLabel="Illustrative queue pass with no real token">
         <View style={styles.passHeader}>
           <View><Text style={styles.passKicker}>A CLEARER VISIT</Text><Text style={styles.passTitle}>A digital spot in line.</Text></View>
-          <View style={styles.passMonogram}><Text style={styles.passMonogramText}>S.</Text></View>
+          <View style={styles.passMonogram}><Image source={require("../../../assets/spotly-app-icon.png")} style={{ width: 32, height: 32 }} /></View>
         </View>
         <View style={styles.passDivider} />
         <View style={styles.passBody}>

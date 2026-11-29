@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAuth } from "../../providers/AuthProvider";
 import {
@@ -113,7 +113,7 @@ export default function AuthScreen({ mode }: { mode: AuthMode }) {
       <Card style={styles.authCard}>
         <View style={styles.authCardHeading}>
           <Text style={styles.cardHeadingText}>{mode === "sign-in" ? "SIGN IN" : mode === "sign-up" ? "JOIN SPOTLY" : "ACCOUNT RECOVERY"}</Text>
-          <View style={styles.cardHeadingPill}><Text style={styles.cardHeadingMark}>S.</Text></View>
+          <View style={styles.cardHeadingPill}><Image source={businessApp ? require("../../../assets/spotly-business-icon.png") : require("../../../assets/spotly-app-icon.png")} style={{ width: 30, height: 30 }} /></View>
         </View>
         {mode === "sign-in" || mode === "sign-up" ? (
           <>
