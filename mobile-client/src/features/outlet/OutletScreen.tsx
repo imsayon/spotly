@@ -13,8 +13,8 @@ import {
   LoadingState,
   Notice,
   PageFrame,
-  pageTitle,
 } from "../ui";
+import { Eyebrow, SectionHeading, StatusPill, palette } from "../experience";
 
 type OutletDetails = Outlet & {
   timezone?: string;
@@ -148,24 +148,36 @@ export default function OutletScreen() {
       {!loading && error ? <Button label="Try again" onPress={() => setRevision((value) => value + 1)} /> : null}
       {!loading && !error && outlet ? (
         <>
-          {pageTitle(outlet.merchant.category || "Outlet", outlet.merchant.description || "Review this location and its listed services before requesting a spot.")}
+          <SectionHeading eyebrow="YOUR NEXT LOCAL STOP" title={outlet.merchant.name} />
+          {outlet.merchant.description ? <Text style={styles.outletDescription}>{outlet.merchant.description}</Text> : null}
           <Card style={styles.heroCard}>
             <View style={styles.heroTop}>
+              <Eyebrow inverse>SPOTLY / OUTLET</Eyebrow>
+              <StatusPill label={outlet.isActive ? "Accepting requests" : "Requests paused"} tone={outlet.isActive ? "success" : "muted"} />
+            </View>
+            <View style={styles.heroIdentity}>
               <View style={styles.outletMark}><Text style={styles.outletInitial}>{outlet.merchant.name.slice(0, 1).toUpperCase()}</Text></View>
-              <View style={[styles.statusPill, outlet.isActive ? styles.statusOpen : styles.statusPaused]}>
-                <Text style={[styles.statusText, outlet.isActive ? styles.statusTextOpen : styles.statusTextPaused]}>{outlet.isActive ? "Requests open" : "Requests paused"}</Text>
+              <View style={styles.outletIdentityText}>
+                <Text style={styles.heroCategory}>{outlet.merchant.category || "LOCAL SERVICE"}</Text>
+                <Text style={styles.outletName}>{outlet.name}</Text>
+                <Text style={styles.heroAddress}>{outlet.address || "Address unavailable"}</Text>
               </View>
             </View>
-            <Text style={styles.merchantName}>{outlet.merchant.name}</Text>
-            <Text style={styles.outletName}>{outlet.name}</Text>
-            <Text style={styles.bodyText}>{outlet.address || "Address unavailable"}</Text>
             <View style={styles.queueSummary}>
-              <Text style={styles.queueSummaryTitle}>Current queue</Text>
-              <Text style={styles.queueSummaryText}>
-                {queueError ? "Queue status is unavailable" : queueEntries.length ? `${waitingCount} waiting · ${calledCount} called` : "No active requests right now"}
-              </Text>
+              <Text style={styles.queueSummaryTitle}>QUEUE / THIS OUTLET</Text>
+              {queueError ? (
+                <Text style={styles.queueSummaryText}>Live queue status is temporarily unavailable.</Text>
+              ) : (
+                <View style={styles.countsRow}>
+                  <View style={styles.countItem}><Text style={styles.countValue}>{waitingCount}</Text><Text style={styles.countLabel}>WAITING</Text></View>
+                  <View style={styles.countDivider} />
+                  <View style={styles.countItem}><Text style={styles.countValue}>{calledCount}</Text><Text style={styles.countLabel}>CALLED</Text></View>
+                  <View style={styles.countDivider} />
+                  <View style={styles.countItem}><Text style={styles.countValue}>{queueEntries.length}</Text><Text style={styles.countLabel}>ACTIVE ENTRIES</Text></View>
+                </View>
+              )}
             </View>
-            {queueError ? <Text style={styles.bodyText}>Outlet details are available. Queue status will refresh when you retry.</Text> : null}
+            {queueError ? <Text style={styles.heroAddress}>Outlet details are available. Pull down to retry queue status.</Text> : null}
             {activeEntry ? (
               <Notice tone="success">You already have an active Spotly request. You can follow it here.</Notice>
             ) : null}
@@ -177,11 +189,11 @@ export default function OutletScreen() {
               disabled={!outlet.isActive || authLoading || activeLoading || activeError || !!identityError}
               loading={joining || activeLoading}
             />
-            {!outlet.isActive ? <Text style={styles.bodyText}>This outlet has paused new requests. Check back later.</Text> : null}
+            {!outlet.isActive ? <Text style={styles.heroAddress}>This outlet has paused new requests. Check back later.</Text> : null}
           </Card>
 
           <View style={styles.sectionHeading}>
-            <Text style={styles.sectionTitle}>Listed services</Text>
+            <SectionHeading eyebrow="WHAT THEY OFFER" title="Services & prices" />
             <Text style={styles.sectionMeta}>{services.length} listed</Text>
           </View>
           {services.length ? services.map((service) => (
@@ -189,18 +201,18 @@ export default function OutletScreen() {
               <View style={styles.serviceTop}>
                 <View style={styles.serviceCopy}>
                   <Text style={styles.serviceName}>{service.name}</Text>
-                  <Text style={styles.bodyText}>{service.categoryName}</Text>
+                  <Text style={styles.serviceCategory}>{service.categoryName}</Text>
                 </View>
                 <Text style={service.isAvailable ? styles.servicePrice : styles.unavailable}>
                   {service.isAvailable ? `₹${Number(service.price).toLocaleString("en-IN", { maximumFractionDigits: 2 })}` : "Unavailable"}
                 </Text>
               </View>
-              {service.description ? <Text style={styles.bodyText}>{service.description}</Text> : null}
+              {service.description ? <Text style={styles.serviceDescription}>{service.description}</Text> : null}
             </Card>
           )) : (
             <Card><Text style={styles.bodyText}>No services have been listed for this outlet.</Text></Card>
           )}
-          <Notice>Requests join this outlet’s queue. Service selection is not part of the current queue request.</Notice>
+          <Notice>Requesting a spot joins the outlet queue. Choosing a particular service is not part of the current request.</Notice>
         </>
       ) : null}
     </PageFrame>
@@ -208,30 +220,34 @@ export default function OutletScreen() {
 }
 
 const styles = StyleSheet.create({
-  backLink: { color: colors.brandStrong, fontSize: 14, fontWeight: "700", paddingVertical: 3 },
-  heroCard: { padding: 18, gap: 9 },
-  heroTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4 },
-  outletMark: { width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.brandSoft },
-  outletInitial: { color: colors.brandStrong, fontSize: 20, fontWeight: "800" },
-  statusPill: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 99 },
-  statusOpen: { backgroundColor: colors.successSoft },
-  statusPaused: { backgroundColor: colors.raised },
-  statusText: { fontSize: 11, fontWeight: "800" },
-  statusTextOpen: { color: colors.success },
-  statusTextPaused: { color: colors.secondary },
-  merchantName: { color: colors.brandStrong, fontSize: 13, fontWeight: "700" },
-  outletName: { color: colors.ink, fontSize: 27, lineHeight: 32, letterSpacing: -0.6, fontWeight: "700" },
-  bodyText: { color: colors.secondary, fontSize: 13, lineHeight: 19 },
-  queueSummary: { marginVertical: 4, padding: 13, borderRadius: 9, backgroundColor: colors.raised, gap: 3 },
-  queueSummaryTitle: { color: colors.ink, fontSize: 12, fontWeight: "800" },
-  queueSummaryText: { color: colors.secondary, fontSize: 13 },
-  sectionHeading: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", marginTop: 8 },
-  sectionTitle: { color: colors.ink, fontSize: 20, fontWeight: "700" },
+  backLink: { color: colors.brandStrong, fontSize: 13, fontWeight: "700", paddingVertical: 6 },
+  outletDescription: { color: colors.secondary, fontSize: 13, lineHeight: 20, marginTop: -8 },
+  heroCard: { padding: 21, gap: 18, backgroundColor: palette.night, borderColor: palette.nightLine, borderRadius: 22 },
+  heroTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" },
+  heroIdentity: { gap: 15, flexDirection: "row", alignItems: "flex-start", marginTop: 6 },
+  outletIdentityText: { gap: 7, flex: 1 },
+  outletMark: { width: 54, height: 54, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: "#63445A" },
+  outletInitial: { color: palette.pearl, fontSize: 23, fontWeight: "700" },
+  heroCategory: { color: palette.coral, fontSize: 10, fontWeight: "700", letterSpacing: 1.15 },
+  outletName: { color: palette.pearl, fontSize: 25, lineHeight: 30, letterSpacing: -0.8, fontWeight: "600" },
+  heroAddress: { color: palette.faded, fontSize: 12.5, lineHeight: 19 },
+  queueSummary: { paddingHorizontal: 17, paddingVertical: 19, borderRadius: 16, backgroundColor: palette.nightElevated, gap: 14, borderWidth: 1, borderColor: "#5D4658" },
+  queueSummaryTitle: { color: palette.faded, fontSize: 10, letterSpacing: 1.15, fontWeight: "700" },
+  queueSummaryText: { color: palette.faded, fontSize: 13, lineHeight: 20 },
+  countsRow: { flexDirection: "row", alignItems: "center", gap: 11 },
+  countItem: { flex: 1, gap: 5, minWidth: 0 },
+  countValue: { color: palette.pearl, fontSize: 28, fontWeight: "700", lineHeight: 34, fontVariant: ["tabular-nums"] },
+  countLabel: { color: palette.faded, fontSize: 9, letterSpacing: 0.45, fontWeight: "700" },
+  countDivider: { width: 1, height: 37, backgroundColor: palette.nightLine },
+  bodyText: { color: colors.secondary, fontSize: 12.5, lineHeight: 19 },
+  sectionHeading: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", gap: 8, marginTop: 7 },
   sectionMeta: { color: colors.secondary, fontSize: 12 },
-  serviceCard: { padding: 14 },
+  serviceCard: { padding: 17, gap: 8, borderRadius: 16 },
   serviceTop: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
   serviceCopy: { flex: 1, gap: 4 },
-  serviceName: { color: colors.ink, fontSize: 15, fontWeight: "700" },
-  servicePrice: { color: colors.brandStrong, fontSize: 14, fontWeight: "800" },
+  serviceName: { color: colors.ink, fontSize: 16, fontWeight: "700", lineHeight: 21 },
+  serviceCategory: { color: colors.brandStrong, fontSize: 10.5, letterSpacing: .5, fontWeight: "700" },
+  serviceDescription: { color: colors.secondary, fontSize: 12, lineHeight: 19 },
+  servicePrice: { color: colors.brandStrong, fontSize: 14, fontWeight: "700" },
   unavailable: { color: colors.secondary, fontSize: 12, fontWeight: "700" },
 });

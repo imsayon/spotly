@@ -25,6 +25,7 @@ function nativeScreen(file, api, initial = []) {
       if (name.endsWith('/api')) return { default: api };
       if (name.endsWith('/AuthProvider')) return { useAuth: () => ({ user: { id: 'user' }, loading: false, identityError: null }) };
       if (name.endsWith('/VerificationQr')) return { VerificationQr: 'VerificationQr' };
+      if (name === '../experience') return { Eyebrow: 'Eyebrow', SectionHeading: 'SectionHeading', StatusPill: 'StatusPill', VisitProgress: 'VisitProgress', palette: { night: '#251A23', nightLine: '#68505F', coral: '#F3AFA7', pearl: '#FFF8F4', faded: '#D6C0CA', nightElevated: '#382934' } };
       if (name === '../ui') return { Button: 'Button', Card: 'Card', Notice: 'Notice', PageFrame: 'PageFrame', LoadingState: 'LoadingState', colors: {}, errorMessage: e => e.message, pageTitle: () => null };
       throw Error(name);
     },

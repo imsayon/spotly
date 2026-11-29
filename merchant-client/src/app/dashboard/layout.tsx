@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { animate, BrandMark, Ic, motionEnabled, ToastContainer, useToasts } from "@spotly/ui";
 import { useAuthStore } from "@/store/auth.store";
 import { useQueueStore } from "@/store/queue.store";
+import { env } from "@/lib/env";
 
 const nav = [
   { href: "/dashboard", label: "Queue", icon: Ic.Users },
@@ -171,6 +172,10 @@ export default function MerchantLayout({
             </Link>
           ))}
         </nav>
+        <div className="spotly-merchant-public-links">
+          <Link href="/">Business home</Link>
+          <a href={env.NEXT_PUBLIC_CONSUMER_URL}>For customers</a>
+        </div>
         <div className="merchant-redesign-profile">
           <div className="merchant-redesign-profile-row">
             <span className="merchant-redesign-avatar">

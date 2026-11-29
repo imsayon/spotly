@@ -13,8 +13,8 @@ import {
   LoadingState,
   Notice,
   PageFrame,
-  pageTitle,
 } from "../ui";
+import { Eyebrow, SectionHeading, StatusPill, palette } from "../experience";
 
 type Center = { latitude: number; longitude: number; label: string };
 type DiscoveryOutlet = {
@@ -167,7 +167,13 @@ export default function DiscoveryScreen() {
 
   return (
     <PageFrame activeTab="discover">
-      {pageTitle("Find a place", "Discover nearby outlets, review their listed services, and request a spot when you’re ready.")}
+      <View style={styles.discoveryHero}>
+        <View style={styles.heroCircle} accessible={false} />
+        <Eyebrow inverse>SPOTLY / EXPLORE</Eyebrow>
+        <Text style={styles.discoveryTitle}>Your next stop,</Text>
+        <Text style={styles.discoveryAccent}>made easier.</Text>
+        <Text style={styles.discoverySub}>A good day leaves room for the places that matter. Find an outlet and see whether it is accepting requests.</Text>
+      </View>
 
       <Card style={styles.searchCard}>
         <Field
@@ -189,6 +195,32 @@ export default function DiscoveryScreen() {
         </Pressable>
         {locationMessage ? <Notice>{locationMessage}</Notice> : null}
       </Card>
+
+      {!searched ? (
+        <View style={styles.quickSearch}>
+          <SectionHeading eyebrow="START SOMEWHERE" title="What's on your list?" />
+          <View style={styles.quickCategories}>
+            {[
+              ["Coffee", "coffee"],
+              ["Dining", "restaurant"],
+              ["Health", "clinic"],
+              ["Salon", "salon"],
+            ].map(([label, term]) => (
+              <Pressable
+                key={label}
+                accessibilityRole="button"
+                accessibilityLabel={`Search ${label.toLowerCase()} businesses`}
+                onPress={() => { setQuery(term); void runSearch({ query: term, center: null }); }}
+                style={({ pressed }) => [styles.quickCategory, pressed && styles.quickCategoryPressed]}
+              >
+                <Text style={styles.quickCategoryInitial}>{label.charAt(0)}</Text>
+                <Text style={styles.quickCategoryLabel}>{label}</Text>
+                <Text style={styles.quickCategoryArrow}>↗</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ) : null}
 
       {areaPanelOpen ? (
         <Card>
@@ -255,17 +287,15 @@ export default function DiscoveryScreen() {
           <Card style={styles.outletCard}>
             <View style={styles.outletTop}>
               <View style={styles.outletMark}><Text style={styles.outletInitial}>{outlet.merchant.name?.slice(0, 1).toUpperCase() || "S"}</Text></View>
-              <View style={styles.outletStatusRow}>
-                <View style={[styles.statusDot, { backgroundColor: outlet.isActive ? colors.success : colors.subtle }]} />
-                <Text style={styles.outletStatus}>{outlet.isActive ? "Requests open" : "Paused"}</Text>
-              </View>
+              <StatusPill label={outlet.isActive ? "Requests open" : "Requests paused"} tone={outlet.isActive ? "success" : "muted"} />
             </View>
             <Text style={styles.merchantName}>{outlet.merchant.name}</Text>
             <Text style={styles.outletName}>{outlet.name}</Text>
-            <Text style={styles.bodyText}>{outlet.merchant.category}{outlet.address ? ` · ${outlet.address}` : ""}</Text>
+            <Text style={styles.outletCategory}>{outlet.merchant.category || "Everyday services"}</Text>
+            {outlet.address ? <Text style={styles.bodyText} numberOfLines={2}>{outlet.address}</Text> : null}
             <View style={styles.outletFooter}>
               <Text style={styles.distance}>{formatDistance(outlet.distanceMeters) || "View outlet details"}</Text>
-              <Text style={styles.openDetails}>Details  →</Text>
+              <View style={styles.openDetailsBox}><Text style={styles.openDetails}>Explore →</Text></View>
             </View>
           </Card>
         </Pressable>
@@ -275,7 +305,23 @@ export default function DiscoveryScreen() {
 }
 
 const styles = StyleSheet.create({
-  searchCard: { gap: 14 },
+
+  discoveryHero: { position: "relative", overflow: "hidden", borderRadius: 22, backgroundColor: palette.night, paddingHorizontal: 21, paddingTop: 27, paddingBottom: 29, gap: 4 },
+  heroCircle: { position: "absolute", top: -110, right: -110, width: 255, height: 255, borderRadius: 130, borderWidth: 40, borderColor: "#4A3543" },
+  discoveryTitle: { color: palette.pearl, fontSize: 34, lineHeight: 41, letterSpacing: -1.05, fontWeight: "700", marginTop: 12 },
+  discoveryAccent: { color: palette.coral, fontSize: 34, lineHeight: 41, letterSpacing: -1.05, fontWeight: "600" },
+  discoverySub: { color: palette.faded, fontSize: 12.5, lineHeight: 20, maxWidth: 315, marginTop: 10 },
+  quickSearch: { gap: 14 },
+  quickCategories: { flexDirection: "row", flexWrap: "wrap", gap: 9 },
+  quickCategory: { width: "48.5%", flexGrow: 1, minHeight: 110, padding: 14, borderRadius: 17, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 3 },
+  quickCategoryPressed: { backgroundColor: colors.brandSoft },
+  quickCategoryInitial: { color: colors.brandStrong, fontSize: 27, fontWeight: "600", lineHeight: 32 },
+  quickCategoryLabel: { color: colors.ink, fontSize: 13, fontWeight: "700" },
+  quickCategoryArrow: { position: "absolute", top: 12, right: 14, color: colors.secondary, fontSize: 17 },
+  outletCategory: { color: colors.brandStrong, fontSize: 11, fontWeight: "700", letterSpacing: 0.15 },
+  openDetailsBox: { borderRadius: 10, minHeight: 32, backgroundColor: colors.brandSoft, paddingHorizontal: 10, alignItems: "center", justifyContent: "center" },
+
+  searchCard: { gap: 15, padding: 18, borderRadius: 19, marginTop: -3 },
   searchActions: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   locationLabel: { color: colors.secondary, fontSize: 12 },
   textLink: { color: colors.brandStrong, fontWeight: "700", fontSize: 13 },
@@ -283,7 +329,7 @@ const styles = StyleSheet.create({
   areaLabel: { color: colors.ink, fontSize: 14, lineHeight: 20 },
   resultsHeading: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginTop: 8 },
   kicker: { color: colors.brandStrong, fontSize: 10, letterSpacing: 1.3, fontWeight: "800" },
-  sectionTitle: { marginTop: 5, color: colors.ink, fontSize: 20, fontWeight: "700" },
+  sectionTitle: { marginTop: 5, color: colors.ink, fontSize: 24, lineHeight: 29, fontWeight: "600", letterSpacing: -0.6 },
   categoryRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   categoryChip: { paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: colors.border, borderRadius: 99, backgroundColor: colors.surface },
   categoryChipActive: { borderColor: colors.brand, backgroundColor: colors.brand },
@@ -292,7 +338,7 @@ const styles = StyleSheet.create({
   emptyCard: { alignItems: "flex-start", backgroundColor: colors.surface },
   emptyTitle: { color: colors.ink, fontSize: 17, fontWeight: "700" },
   bodyText: { color: colors.secondary, fontSize: 13, lineHeight: 19 },
-  outletCard: { gap: 7, padding: 16 },
+  outletCard: { gap: 7, padding: 19, borderRadius: 19 },
   outletTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4 },
   outletMark: { width: 42, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: colors.brandSoft },
   outletInitial: { color: colors.brandStrong, fontSize: 18, fontWeight: "800" },
@@ -300,8 +346,8 @@ const styles = StyleSheet.create({
   statusDot: { width: 7, height: 7, borderRadius: 4 },
   outletStatus: { color: colors.secondary, fontSize: 11, fontWeight: "700" },
   merchantName: { color: colors.brandStrong, fontSize: 12, fontWeight: "700" },
-  outletName: { color: colors.ink, fontSize: 18, fontWeight: "700" },
+  outletName: { color: colors.ink, fontSize: 23, lineHeight: 28, letterSpacing: -0.45, fontWeight: "600" },
   outletFooter: { marginTop: 6, paddingTop: 11, borderTopWidth: 1, borderTopColor: colors.border, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   distance: { color: colors.secondary, fontSize: 12 },
-  openDetails: { color: colors.brandStrong, fontSize: 13, fontWeight: "800" },
+  openDetails: { color: colors.brandStrong, fontSize: 12, fontWeight: "700" },
 });

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { animate, animeReveal, BrandMark, Ic, motionEnabled } from "@spotly/ui";
 import { useAuthStore } from "@/store/auth.store";
 import { env } from "@/lib/env";
+import UnifiedVisitStory from "@/components/UnifiedVisitStory";
 
 const steps = [
   ["01", "Request", "Send your request to the outlet."],
@@ -36,12 +37,8 @@ const categories = [
 
 export default function LandingPage() {
   const router = useRouter();
-  const { user, loading } = useAuthStore();
+  const { user } = useAuthStore();
   const pageRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    if (!loading && user) router.replace("/home");
-  }, [loading, router, user]);
 
   useLayoutEffect(() => {
     const page = pageRef.current;
@@ -149,7 +146,7 @@ export default function LandingPage() {
               </a>
             </div>
           </div>
-          <QueuePreview />
+          <div className="landing-visual-stack"><NeighborhoodPreview /><QueuePreview /></div>
         </section>
 
         <section
@@ -203,6 +200,8 @@ export default function LandingPage() {
             ))}
           </div>
         </section>
+
+        <UnifiedVisitStory />
 
         <section
           className="marketing-section"
@@ -302,6 +301,39 @@ function QueuePreview() {
       </button>
       <div className="queue-demo-meta" style={{ marginTop: 18 }}>
         This is illustrative sample data. It never changes a real queue.
+      </div>
+    </div>
+  );
+}
+
+/** Public interactive category sketch; no invented stores, coordinates or live availability. */
+function NeighborhoodPreview() {
+  const places = [
+    { name: "Coffee", detail: "A quick stop nearby", left: "22%", top: "28%" },
+    { name: "Salon", detail: "A little time for yourself", left: "73%", top: "24%" },
+    { name: "Health", detail: "Care, when you need it", left: "55%", top: "70%" },
+    { name: "Dining", detail: "Somewhere to settle in", left: "19%", top: "72%" },
+  ];
+  const [selected, setSelected] = useState(0);
+  return (
+    <div className="spotly-neighborhood-preview" aria-label="Illustrative neighborhood with example categories">
+      <div className="spotly-neighborhood-heading"><span>AROUND THE CORNER</span><span>ILLUSTRATIVE MAP</span></div>
+      <div className="spotly-neighborhood-map">
+        <svg viewBox="0 0 560 260" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M-40 80L600 80M-40 175L600 175M100 -40L100 300M325 -40L325 300M460 -40L460 300" stroke="var(--surface)" strokeWidth="28" fill="none" />
+          <path d="M-40 80L600 80M-40 175L600 175M100 -40L100 300M325 -40L325 300M460 -40L460 300" stroke="var(--border)" strokeDasharray="4 9" fill="none" />
+          <path d="M92 174C140 155 182 100 240 80S320 120 360 175" stroke="var(--brand)" strokeWidth="3.5" fill="none" strokeDasharray="8 8" className="spotly-neighborhood-route" />
+        </svg>
+        {places.map((place, i) => (
+          <button type="button" key={place.name} style={{ left: place.left, top: place.top }} className={`spotly-map-stop ${selected === i ? "is-selected" : ""}`} onClick={() => setSelected(i)} aria-pressed={selected === i} aria-label={`Explore ${place.name}`}>
+            <span>{i+1}</span>{place.name}
+          </button>
+        ))}
+      </div>
+      <div className="spotly-neighborhood-selected">
+        <span className="spotly-neighborhood-index">0{selected+1} / NEIGHBORHOOD</span>
+        <strong>{places[selected].name}</strong>
+        <span>{places[selected].detail}</span>
       </div>
     </div>
   );

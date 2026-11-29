@@ -289,6 +289,12 @@ export default function MerchantQueueWorkspace() {
               </button>
             </div>
           ) : null}
+          <div className="spotly-shift-strip" role="group" aria-label="Current outlet queue overview">
+            <div><span>Requests to review</span><strong>{pending.length.toString().padStart(2, "0")}</strong></div>
+            <div><span>Confirmed and waiting</span><strong>{waiting.length.toString().padStart(2, "0")}</strong></div>
+            <div><span>At the counter</span><strong>{called ? String(called.tokenNumber).padStart(3, "0") : "—"}</strong></div>
+            <p role="status">{store.stale ? "Snapshot may be outdated. Refresh before taking action." : store.wsConnected ? "Queue synchronized with the connected outlet." : "Connection status is being checked."}</p>
+          </div>
           <section
             ref={callRef}
             className="merchant-card merchant-call-band"

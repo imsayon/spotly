@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { ComponentType } from "react";
 import { useRouter } from "next/navigation";
 import { animate, animeReveal, BrandMark, Ic, motionEnabled } from "@spotly/ui";
-import { useAuthStore } from "@/store/auth.store";
 import { env } from "@/lib/env";
 
 const steps = [
@@ -42,12 +41,7 @@ const questions = [
 
 export default function MerchantLandingPage() {
   const router = useRouter();
-  const { user, loading } = useAuthStore();
   const pageRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    if (!loading && user) router.replace("/dashboard");
-  }, [loading, router, user]);
 
   useLayoutEffect(() => {
     const page = pageRef.current;
@@ -144,7 +138,7 @@ export default function MerchantLandingPage() {
         >
           <div className="section-kicker">Built for the operator</div>
           <h2 id="merchant-how-title">
-            A short line is a better experience for everyone.
+            A clearer queue makes the whole day run better.
           </h2>
           <div className="steps-grid">
             {steps.map(([number, title, copy]) => (

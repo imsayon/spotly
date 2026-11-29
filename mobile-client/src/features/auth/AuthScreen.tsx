@@ -10,8 +10,8 @@ import {
   Field,
   Notice,
   PageFrame,
-  pageTitle,
 } from "../ui";
+import { Eyebrow, palette } from "../experience";
 import { safeReturnTo } from "./returnTo";
 
 export type AuthMode = "sign-in" | "sign-up" | "recover" | "update-password";
@@ -103,12 +103,21 @@ export default function AuthScreen({ mode }: { mode: AuthMode }) {
 
   return (
     <PageFrame showNav={false}>
-      {pageTitle(title, subtitle)}
+      <View style={styles.authIntro}>
+        <View style={styles.authAccentBar} />
+        <Eyebrow>YOUR SPOTLY ACCOUNT</Eyebrow>
+        <Text style={styles.authHeading}>{title}</Text>
+        <Text style={styles.authSubtitle}>{subtitle}</Text>
+      </View>
       <Card style={styles.authCard}>
+        <View style={styles.authCardHeading}>
+          <Text style={styles.cardHeadingText}>{mode === "sign-in" ? "SIGN IN" : mode === "sign-up" ? "JOIN SPOTLY" : "ACCOUNT RECOVERY"}</Text>
+          <View style={styles.cardHeadingPill}><Text style={styles.cardHeadingMark}>S.</Text></View>
+        </View>
         {mode === "sign-in" || mode === "sign-up" ? (
           <>
             <Button label="Continue with Google" tone="secondary" onPress={() => void continueWithGoogle()} loading={busy} />
-            <View style={styles.divider}><View style={styles.dividerLine} /><Text style={styles.dividerText}>OR USE EMAIL</Text><View style={styles.dividerLine} /></View>
+            <View style={styles.divider}><View style={styles.dividerLine} /><Text style={styles.dividerText}>OR CONTINUE WITH EMAIL</Text><View style={styles.dividerLine} /></View>
           </>
         ) : null}
         {mode === "sign-up" ? (
@@ -172,17 +181,27 @@ export default function AuthScreen({ mode }: { mode: AuthMode }) {
             <Text style={styles.link}>Back to sign in</Text>
           </Pressable>
         ) : null}
-        <Text style={styles.privacyCopy}>Your queue ticket is tied to your Spotly account.</Text>
+        <View style={styles.privacyBox}><Text style={styles.privacyCopy}>YOUR TICKET IS PRIVATE</Text><Text style={styles.privacyDetail}>Spotly keeps your queue pass linked to your account, so you can return to the same visit.</Text></View>
       </Card>
     </PageFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  authCard: { gap: 16, padding: 18 },
+  authIntro: { gap: 7, paddingHorizontal: 3, paddingTop: 12, paddingBottom: 8 },
+  authAccentBar: { width: 34, height: 3, borderRadius: 4, backgroundColor: palette.coral, marginBottom: 13 },
+  authHeading: { color: colors.ink, fontSize: 34, lineHeight: 41, letterSpacing: -1, fontWeight: "600", marginTop: 2 },
+  authSubtitle: { color: colors.secondary, fontSize: 13.5, lineHeight: 21, maxWidth: 340 },
+  authCard: { gap: 17, padding: 21, borderRadius: 20, backgroundColor: colors.surface, borderColor: colors.border },
+  authCardHeading: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderBottomWidth: 1, borderBottomColor: colors.border, paddingBottom: 15 },
+  cardHeadingText: { color: colors.brandStrong, fontSize: 10, letterSpacing: 1.3, fontWeight: "700" },
+  cardHeadingPill: { width: 34, height: 34, alignItems: "center", justifyContent: "center", borderRadius: 11, backgroundColor: colors.brandSoft },
+  cardHeadingMark: { color: colors.brandStrong, fontSize: 15, fontWeight: "700" },
   divider: { flexDirection: "row", alignItems: "center", gap: 10 },
   dividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
-  dividerText: { color: colors.secondary, fontSize: 10, fontWeight: "800", letterSpacing: 1 },
-  link: { color: colors.brandStrong, fontSize: 13, fontWeight: "700" },
-  privacyCopy: { color: colors.secondary, fontSize: 11, lineHeight: 16 },
+  dividerText: { color: colors.secondary, fontSize: 10, fontWeight: "700", letterSpacing: .7 },
+  link: { color: colors.brandStrong, fontSize: 13, fontWeight: "700", lineHeight: 19 },
+  privacyBox: { borderTopWidth: 1, borderTopColor: colors.border, gap: 6, paddingTop: 15 },
+  privacyCopy: { color: colors.brandStrong, fontSize: 10, letterSpacing: 1, fontWeight: "700" },
+  privacyDetail: { color: colors.secondary, fontSize: 11.5, lineHeight: 18 },
 });

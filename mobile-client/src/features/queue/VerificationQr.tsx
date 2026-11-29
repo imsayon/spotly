@@ -1,11 +1,36 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useFocusEffect } from "expo-router";
 import QRCode from "qrcode";
 import api from "../../lib/api";
 import { Button, Card, colors, errorMessage, Notice } from "../ui";
+import { Eyebrow, palette } from "../experience";
 
 type Verification = { token: string; entryId: string; expiresAt: string };
+type Segment = { filled: boolean; count: number };
+
+/** Compress QR modules into horizontal runs: far fewer native views than a cell-by-cell grid. */
+function makeSegments(token: string): { size: number; rows: Segment[][] } {
+  const modules = QRCode.create(token, { errorCorrectionLevel: "M" }).modules;
+  const rows: Segment[][] = [];
+  for (let y = 0; y < modules.size; y++) {
+    const runs: Segment[] = [];
+    let filled = !!modules.get(y, 0);
+    let count = 1;
+    for (let x = 1; x < modules.size; x++) {
+      const next = !!modules.get(y, x);
+      if (next === filled) count++;
+      else {
+        runs.push({ filled, count });
+        filled = next;
+        count = 1;
+      }
+    }
+    runs.push({ filled, count });
+    rows.push(runs);
+  }
+  return { size: modules.size, rows };
+}
 
 export function VerificationQr({ entryId }: { entryId: string }) {
   const [verification, setVerification] = useState<Verification | null>(null);
@@ -53,31 +78,67 @@ export function VerificationQr({ entryId }: { entryId: string }) {
     }
   };
 
-  const expired = verification && Date.parse(verification.expiresAt) <= now;
-  const modules = verification && !expired ? QRCode.create(verification.token, { errorCorrectionLevel: "M" }).modules : null;
-  const pixel = modules ? Math.max(1, Math.floor(Math.min(width - 100, 260) / (modules.size + 8))) : 1;
+  const secondsLeft = verification ? Math.max(0, Math.ceil((Date.parse(verification.expiresAt) - now) / 1000)) : 0;
+  const expired = !!verification && secondsLeft === 0;
+  const matrix = useMemo(() => verification && !expired ? makeSegments(verification.token) : null, [verification?.token, expired]);
+  const pixel = matrix ? Math.max(2, Math.floor(Math.min(width - 108, 275) / (matrix.size + 8))) : 1;
+  const countdown = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`;
 
   return (
-    <Card>
-      <Text style={styles.title}>Verify at the counter</Text>
-      <Text style={styles.body}>Show this one-time code to the outlet staff. It expires after 90 seconds.</Text>
-      {modules ? <View style={[styles.qr, { padding: pixel * 4 }]} accessible accessibilityLabel="One-time verification QR. Show this code to the outlet staff.">
-        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          {Array.from({ length: modules.size }, (_, row) => <View key={row} style={styles.row}>
-            {Array.from({ length: modules.size }, (_, column) => <View key={column} style={{ width: pixel, height: pixel, backgroundColor: modules.get(row, column) ? "#000000" : "#ffffff" }} />)}
-          </View>)}
+    <Card style={styles.verificationCard}>
+      <View style={styles.header}>
+        <View style={styles.heading}><Eyebrow>ONE-TIME ENTRY CODE</Eyebrow><Text style={styles.title}>Ready for the counter.</Text></View>
+        <View style={styles.qrMonogram}><Text style={styles.qrMonogramText}>QR</Text></View>
+      </View>
+      <Text style={styles.body}>Show this code only when the outlet asks to verify your called ticket. It is issued by Spotly and expires automatically.</Text>
+      {matrix ? (
+        <View style={styles.qrStage}>
+          <View style={styles.qrFrame} accessible accessibilityLabel={`One-time verification QR. ${countdown} remaining. Show to outlet staff.`} >
+            <View style={[styles.qrGrid, { padding: pixel * 4 }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+              {matrix.rows.map((row, y) => (
+                <View key={y} style={styles.qrRow}>
+                  {row.map((segment, x) => (
+                    <View key={x} style={{ width: pixel * segment.count, height: pixel, backgroundColor: segment.filled ? "#000000" : "#FFFFFF" }} />
+                  ))}
+                </View>
+              ))}
+            </View>
+          </View>
+          <View style={styles.qrTimer}><Text style={styles.timerLabel}>CODE EXPIRES IN</Text><Text style={styles.timerText}>{countdown}</Text></View>
         </View>
-      </View> : null}
-      {expired ? <Notice>This code expired. Generate a new one when you are at the counter.</Notice> : null}
+      ) : (
+        <View style={styles.qrPlaceholder}>
+          <Text style={styles.placeholderMark}>S.</Text>
+          <Text style={styles.placeholderHeading}>{expired ? "Your code has expired." : "A private code for your visit."}</Text>
+          <Text style={styles.placeholderCopy}>{expired ? "Generate a fresh code before verification." : "Generate it at the counter. Never post the code publicly."}</Text>
+        </View>
+      )}
+      {expired ? <Notice>Your code has expired. Generate a new one when you are ready.</Notice> : null}
       {error ? <Notice tone="error">{error}</Notice> : null}
-      <Button label={verification ? "Generate a new code" : "Show verification code"} onPress={() => void issue()} loading={loading} />
+      <Button label={verification ? "Generate a fresh code" : "Generate verification code"} onPress={() => void issue()} loading={loading} />
+      <Text style={styles.footer}>ONE CUSTOMER · ONE ACTIVE CODE · VERIFIED BY THE OUTLET</Text>
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { color: colors.ink, fontSize: 18, fontWeight: "700" },
-  body: { color: colors.secondary, fontSize: 13, lineHeight: 19 },
-  qr: { alignSelf: "center", backgroundColor: "#ffffff" },
-  row: { flexDirection: "row" },
+  verificationCard: { padding: 19, gap: 16, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
+  heading: { gap: 6, flex: 1 },
+  title: { color: colors.ink, fontSize: 22, fontWeight: "600", letterSpacing: -0.5, lineHeight: 28 },
+  qrMonogram: { backgroundColor: colors.brandSoft, width: 42, height: 42, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  qrMonogramText: { color: colors.brandStrong, fontSize: 14, fontWeight: "700", letterSpacing: -0.3 },
+  body: { color: colors.secondary, fontSize: 12.5, lineHeight: 20 },
+  qrStage: { alignItems: "center", gap: 14, backgroundColor: "#F5F0EB", borderRadius: 15, padding: 15, borderWidth: 1, borderColor: colors.border },
+  qrFrame: { padding: 10, backgroundColor: "#FFFFFF", borderRadius: 13, borderWidth: 1, borderColor: "#D6CBD0" },
+  qrGrid: { alignSelf: "center", backgroundColor: "#FFFFFF" },
+  qrRow: { flexDirection: "row" },
+  qrTimer: { flexDirection: "row", alignItems: "center", gap: 9 },
+  timerLabel: { color: colors.brandStrong, fontSize: 10, fontWeight: "700", letterSpacing: 0.85 },
+  timerText: { color: colors.ink, fontSize: 20, lineHeight: 27, fontVariant: ["tabular-nums"], fontWeight: "700" },
+  qrPlaceholder: { minHeight: 172, borderRadius: 15, padding: 21, alignItems: "center", justifyContent: "center", gap: 9, backgroundColor: colors.brandSoft },
+  placeholderMark: { color: palette.pine, fontWeight: "700", fontSize: 37, lineHeight: 44 },
+  placeholderHeading: { color: colors.ink, textAlign: "center", fontSize: 16, fontWeight: "700" },
+  placeholderCopy: { color: colors.secondary, textAlign: "center", fontSize: 12, lineHeight: 18 },
+  footer: { color: colors.subtle, fontSize: 9, lineHeight: 14, letterSpacing: 0.65, textAlign: "center", fontWeight: "700" },
 });

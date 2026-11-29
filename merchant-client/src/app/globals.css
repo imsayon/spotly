@@ -134,7 +134,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible { 
   --border:#cdd7ca; --border-strong:#76877b; --brand:#176b60; --brand-strong:#12574e;
   --brand-soft:#d9ebe3; --success:#176b60; --success-soft:#d9ebe3; --warning:#a26a1f; --warning-soft:#f8ecd8;
   --info:#38617b; --danger:#b5473c; --danger-soft:#f8e1de; --focus:#176b60; --on-brand:#ffffff;
-  --shadow:0 18px 46px rgba(29,69,57,.10); --font-display:var(--font-body); --font-sans:var(--font-body);
+  --shadow:0 18px 46px rgba(29,69,57,.10); --font-editorial:var(--font-display); --font-sans:var(--font-body);
 }
 html[data-spotly-role="merchant"], html[data-spotly-role="merchant"] body { background:var(--page-bg); color:var(--text-primary); }
 html[data-spotly-role="merchant"] body { font-family:var(--font-body),sans-serif; }
@@ -433,3 +433,46 @@ button.merchant-status { min-height:44px; }
 .marketing-page .category-card:hover > svg,.marketing-page .category-card:focus-within > svg { transform:rotate(-8deg) scale(1.08); }
 @keyframes spotly-orbit { from { transform:rotate(0deg) translateX(12px) rotate(0deg); } to { transform:rotate(360deg) translateX(12px) rotate(-360deg); } }
 @media (prefers-reduced-motion:reduce) { .marketing-page .marketing-hero::after { animation:none; } }
+
+
+/* Official Spotly identity. Pine Ledger workspace with a Harbor Ink public feature stage. */
+:root{--page-bg:#F3F3EB;--surface:#FFFDF8;--surface-raised:#E5EAE3;--surface-strong:#DFE7DE;--text-primary:#19372F;--text-secondary:#4E655C;--text-muted:#4E655C;--text-subtle:#7C9187;--border:#CCD6CE;--border-strong:#738C80;--brand:#315E52;--brand-strong:#254B42;--brand-soft:#DFEBE4;--info:#67849B;--focus:#315E52;--on-brand:#FFFDF8;--shadow:0 20px 56px rgba(23,46,40,.08);--font-editorial:var(--font-display)}
+body{font-family:var(--font-body),system-ui,sans-serif}
+h1,h2,h3,.merchant-editorial{font-family:var(--font-display),system-ui,sans-serif;font-weight:600;line-height:1.16;letter-spacing:-.022em}
+.marketing-hero{--page-bg:#141D23;--surface:#1F2C31;--surface-raised:#293B3E;--text-primary:#EEF3EE;--text-secondary:#B6C6C0;--text-muted:#B6C6C0;--text-subtle:#8FA9A0;--border:#3B5152;--brand:#A8C9BC;--brand-strong:#C5E0D4;--brand-soft:#294139;--focus:#A8C9BC;--on-brand:#172721;background:var(--page-bg);color:var(--text-primary);border-radius:24px;margin-top:20px;padding-left:clamp(18px,3vw,44px);padding-right:clamp(18px,3vw,44px);overflow:hidden}
+.marketing-hero h1{color:var(--text-primary)}.marketing-hero p{color:var(--text-secondary)}
+.brand-mark,.merchant-redesign-mark{border-radius:11px}
+.spotly-merchant-public-links{display:grid;gap:8px;padding:17px 18px 5px;margin-top:auto}
+.spotly-merchant-public-links a{font-size:12px;color:var(--text-secondary);text-decoration:none;padding:9px 12px;border-radius:9px}
+.spotly-merchant-public-links a:hover,.spotly-merchant-public-links a:focus-visible{background:var(--brand-soft);color:var(--brand-strong)}
+.auth-page{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100dvh;gap:18px;padding:36px 20px;background:linear-gradient(180deg,#E8EEEA 0%,var(--page-bg) 38%)}
+.auth-page-brand{font-family:var(--font-display);font-size:21px;letter-spacing:-.035em}
+.auth-page-card{width:min(470px,100%);padding:clamp(23px,3.6vw,38px);border:1px solid var(--border);border-radius:19px;box-shadow:0 20px 58px rgba(18,45,37,.075)}
+.auth-page-card h1{font-family:var(--font-display);font-weight:600;font-size:clamp(28px,4vw,37px);line-height:1.16;letter-spacing:-.022em}
+.auth-page-form input{min-height:49px;border-radius:11px}
+.auth-page-back{text-decoration:none;border-bottom:1px solid currentColor}
+@media(max-width:960px){.marketing-hero{border-radius:17px;margin-top:12px}}
+
+
+/* Queue rhythm is derived from the current outlet snapshot, never synthetic metrics. */
+.spotly-shift-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 18px}
+.spotly-shift-strip>div{display:flex;flex-direction:column;gap:13px;min-height:100px;padding:18px 20px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+.spotly-shift-strip>div span{font-size:12px;color:var(--text-secondary);line-height:1.45}
+.spotly-shift-strip>div strong{font:600 clamp(24px,3vw,37px)/1.08 var(--font-display),sans-serif;letter-spacing:-.022em;font-variant-numeric:tabular-nums;color:var(--text-primary)}
+.spotly-shift-strip>p{grid-column:1/-1;font-size:12px;color:var(--text-muted);margin:2px 0 0}
+@media(max-width:600px){.spotly-shift-strip{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.spotly-shift-strip>div{min-height:98px;padding:14px 11px}.spotly-shift-strip>div span{font-size:10px}.spotly-shift-strip>div strong{font-size:24px}}
+
+/* Resolve font variables on the body, where next/font registers them. */
+.spotly-app{--font-editorial:var(--font-display);--font-sans:var(--font-body)}
+
+
+/* Role-specific authentication context, deliberately subordinate to the form. */
+.spotly-auth-context{width:min(470px,100%);border-top:1px solid var(--border);padding:16px 4px 0;display:grid;gap:6px}
+.spotly-auth-context>span{font-size:10px;letter-spacing:.115em;color:var(--text-muted);font-weight:700}
+.spotly-auth-context strong{font:600 13px/1.5 var(--font-body),sans-serif;color:var(--text-primary)}
+.spotly-auth-context p{margin:0;color:var(--text-secondary);font-size:12px;line-height:1.55}
+.spotly-auth-switch{display:inline-flex;align-items:center;gap:7px;justify-content:center;color:var(--brand-strong);font-size:12px;font-weight:700;text-decoration:none}
+.spotly-auth-switch:hover{text-decoration:underline}
+
+/* System fallbacks keep text legible if the optional external typefaces are unavailable. */
+:root{--font-display:"DM Sans","Manrope","Segoe UI",Arial,sans-serif;--font-body:"Manrope","Segoe UI",Arial,sans-serif;--font-editorial:var(--font-display);--font-sans:var(--font-body)}
