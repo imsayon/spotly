@@ -3,6 +3,7 @@ import { Alert, ActivityIndicator, AppState, Pressable, RefreshControl, ScrollVi
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import api from "../../lib/api";
+import BusinessOnboarding from "./BusinessOnboarding";
 import { useAuth } from "../../providers/AuthProvider";
 
 type Merchant = { id:string; name:string; category?:string };
@@ -42,6 +43,8 @@ export default function BusinessHomeScreen(){
    setStale(false);
   }catch(e){
    if(seq!==fetchId.current)return;
+   const status=(e as {response?:{status?:number}})?.response?.status;
+   if(status===404){setSnapshot({merchant:null,outlets:[],queue:[],updated:Date.now()});setStale(false);setError("");return}
    setStale(true);
    setError(e instanceof Error?e.message:"Could not load this outlet. Refresh before changing the queue.");
   }finally{if(seq===fetchId.current)setLoading(false)}
@@ -86,8 +89,9 @@ export default function BusinessHomeScreen(){
      {authLoading||loading&&!snapshot?<View style={s.panel}><ActivityIndicator color={C.pine}/><Text style={s.muted}>Loading your workspace…</Text></View>:null}
      {!authLoading&&!user?<View style={s.panel}><Text style={s.panelTitle}>Your business account.</Text><Text style={s.muted}>Sign in to manage outlets, accept requests and call the next person.</Text><Action label="Sign in to Spotly Business" onPress={()=>router.push({pathname:"/sign-in",params:{returnTo:"/business"}})}/></View>:null}
      {identityError?<View style={s.error}><Text style={s.errorText}>{identityError}</Text></View>:null}
-     {user&&snapshot?.merchant===null?<View style={s.panel}><Text style={s.panelTitle}>Set up your business.</Text><Text style={s.muted}>This account isn't linked to a Spotly merchant profile yet. Create your business in the secure portal before operating a live queue.</Text><Action label="Refresh profile" onPress={()=>void load()}/></View>:null}
-     {snapshot?.merchant&&<>
+     {user&&snapshot?.merchant===null?<BusinessOnboarding merchant={null} onComplete={()=>void load()}/>:null}
+     {user&&snapshot?.merchant&&snapshot.outlets.length===0?<BusinessOnboarding merchant={snapshot.merchant} onComplete={()=>void load()}/>:null}
+     {snapshot?.merchant&&snapshot.outlets.length>0&&<>
        <View style={s.sectionLine}><Text style={s.eyebrow}>CURRENT OUTLET</Text><Text style={s.time}>{snapshot.updated?"Checked "+new Date(snapshot.updated).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}):"Never updated"}</Text></View>
        <View style={s.outletChooser}>{snapshot.outlets.map(o=><Pressable key={o.id} accessibilityRole="button" accessibilityState={{selected:o.id===selected?.id}} style={[s.outletChip,o.id===selected?.id&&s.outletChipActive]} onPress={()=>void changeOutlet(o.id)}><Text style={[s.outletText,o.id===selected?.id&&s.outletTextActive]}>{o.name}</Text></Pressable>)}</View>
        {selected?<View style={s.availability}><View><Text style={s.eyebrow}>OUTLET STATUS</Text><Text style={s.availabilityTitle}>{selected.isActive?"Accepting requests":"Requests paused"}</Text></View><Text style={[s.availabilityDot,selected.isActive&&s.availabilityOpen]}>{selected.isActive?"● OPEN":"● PAUSED"}</Text></View>:null}
