@@ -1,0 +1,40 @@
+name: Spotly dual Android preview builds
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    name: Android preview - ${{ matrix.variant }}
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [consumer, business]
+    runs-on: ubuntu-24.04
+    env:
+      SPOTLY_APP_VARIANT: ${{ matrix.variant }}
+      EXPO_PUBLIC_SPOTLY_VARIANT: ${{ matrix.variant }}
+      EXPO_PUBLIC_API_URL: https://spotly-api-d1dr.onrender.com/api/v1
+      EXPO_PUBLIC_SUPABASE_URL: https://gakryaaqvjkxmhfuueuu.supabase.co
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-build-placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.21.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @spotly/types build
+      - run: pnpm --filter @spotly/mobile type-check
+      - name: Verify bundle and startup route
+        run: pnpm --filter @spotly/mobile exec expo export --platform android --output-dir ./dist-ci
+      - name: Check distinct app identity
+        run: |
+          cd mobile-client
+          node -e "const {getConfig}=require('@expo/config'); const c=getConfig(process.cwd()).exp; const variant=process.env.SPOTLY_APP_VARIANT; if(c.name !== (variant==='business'?'Spotly Business':'Spotly')) process.exit(1); if(c.android.package !== (variant==='business'?'com.pingfloyd.spotly.business':'com.pingfloyd.spotly')) process.exit(1); console.log(c.name,c.android.package);"
