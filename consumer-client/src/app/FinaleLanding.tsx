@@ -45,13 +45,19 @@ function Kicker({children}:{children:ReactNode}){return <div className="gf-kicke
 function Logo(){return <span className="gf-logo"><BrandMark/><b>spotly<span>.</span></b></span>}
 function MapGraphic({selected,onChoose,compact=false}:{selected:Place;onChoose:(id:string)=>void;compact?:boolean}){
  return <div className={"gf-map "+(compact?"gf-map-compact":"")}>
-  <svg className="gf-map-svg" viewBox="0 0 840 580" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <defs><pattern id="spotly-fine-grid" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".75" fill="currentColor" opacity=".16"/></pattern></defs>
-    <rect width="840" height="580" fill="url(#spotly-fine-grid)"/>
-    <g fill="currentColor" opacity=".06"><path d="M40 38h118v120H40zM222 39h151v108H222zM451 35h143v124H451zM641 45h159v97H641zM44 231h129v109H44zM222 232h149v124H222zM438 240h161v111H438zM635 245h161v110H635zM47 423h122v119H47zM222 435h164v102H222zM453 426h142v116H453zM640 428h160v109H640z"/></g>
-    <g fill="none" stroke="currentColor" strokeWidth="26" opacity=".13"><path d="M0 194h840M0 391h840M195 0v580M412 0v580M615 0v580"/></g>
-    <path d="M123 183C216 180 250 217 319 247S455 298 492 365" fill="none" stroke="var(--gf-copper)" strokeWidth="4" strokeLinecap="round" strokeDasharray="7 10" className="gf-map-route"/>
-    <g fill="currentColor" fontSize="13" letterSpacing="2" fontWeight="700" opacity=".38"><text x="37" y="175">OLD MARKET</text><text x="447" y="184">THE GARDENS</text><text x="56" y="384">MARKET WALK</text></g>
+  <svg className="gf-map-svg" viewBox="0 0 720 460" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+
+<defs><pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#BAA69E" opacity=".3"/></pattern></defs>
+<rect width="720" height="460" fill="#EAE3D8"/><rect width="720" height="460" fill="url(#dots)"/>
+<g fill="#DDD1C4" stroke="#CFC0B6" stroke-width="1.5"><rect x="30" y="25" width="135" height="110" rx="14"/><rect x="217" y="24" width="174" height="111" rx="14"/><rect x="30" y="183" width="135" height="116" rx="14"/><rect x="217" y="183" width="174" height="116" rx="14"/><rect x="438" y="183" width="130" height="116" rx="14"/><rect x="616" y="185" width="120" height="115" rx="14"/><rect x="28" y="348" width="137" height="125" rx="14"/><rect x="217" y="348" width="174" height="125" rx="14"/><rect x="438" y="348" width="130" height="125" rx="14"/><rect x="616" y="348" width="120" height="125" rx="14"/></g>
+<g stroke="#FCF8F0" fill="none" stroke-width="30"><path d="M190 0v460M414 0v460M591 0v460M0 159h720M0 324h720"/></g>
+<g stroke="#D1C1B4" fill="none" stroke-width="1.2"><path d="M190 0v460M414 0v460M591 0v460M0 159h720M0 324h720"/></g>
+<rect x="440" y="23" width="251" height="112" rx="22" fill="#CED6BD"/><path d="M455 109c49-70 131 7 223-61" fill="none" stroke="#F6F1E5" stroke-width="12"/>
+<g fill="#B5C19E"><circle cx="477" cy="47" r="13"/><circle cx="661" cy="107" r="15"/><circle cx="546" cy="110" r="10"/></g>
+<g fill="#C4ACA4"><rect x="45" y="42" width="105" height="71" rx="5"/><rect x="236" y="41" width="60" height="73" rx="5"/><rect x="309" y="41" width="62" height="73" rx="5"/><rect x="46" y="204" width="101" height="73" rx="5"/><rect x="239" y="205" width="130" height="74" rx="5"/><rect x="456" y="205" width="94" height="73" rx="5"/><rect x="46" y="367" width="103" height="75" rx="5"/><rect x="235" y="367" width="135" height="75" rx="5"/><rect x="456" y="367" width="95" height="75" rx="5"/></g>
+<path d="M190 355V159H414v80" stroke="#8B5364" fill="none" stroke-width="4" stroke-linecap="round" stroke-dasharray="5 9"/>
+<circle cx="190" cy="355" r="15" fill="#65445D" opacity=".16"/><circle cx="190" cy="355" r="6" fill="#65445D" stroke="#FFFCF8" stroke-width="3"/>
+<g font-family="sans-serif" font-size="10" font-weight="600" letter-spacing="3" fill="#7A6E62"><text x="450" y="91">THE GARDENS</text><text x="278" y="329">MARKET WALK</text></g>
   </svg>
   {PLACES.map(p=><button key={p.id} onClick={()=>onChoose(p.id)} type="button" aria-label={"Explore "+p.name} aria-pressed={selected.id===p.id} className={"gf-pin "+(selected.id===p.id?"selected":"")} style={{left:p.x+"%",top:p.y+"%"}}><span>{p.symbol}</span><b>{p.name}</b></button>)}
   {!compact&&<div className="gf-map-summary"><small>SELECTED / ILLUSTRATIVE OUTLET</small><strong>{selected.name}</strong><span>{selected.description}</span><em>Example locations, not live listings</em></div>}

@@ -131,13 +131,13 @@ export function PageFrame({
             <Text style={[styles.navLabel, activeTab === "queue" && styles.navLabelActive]}>Your ticket</Text>
           </Pressable>
           <Pressable
-            style={({ pressed }) => [styles.navItem, pressed && styles.navPressed]}
+            style={({ pressed }) => [styles.navItem, activeTab === "account" && styles.navItemActive, pressed && styles.navPressed]}
             onPress={() => router.replace("/account")}
             accessibilityRole="tab"
             accessibilityState={{ selected: activeTab === "account" }}
           >
-            <Text style={styles.navIcon}>↗</Text>
-            <Text style={styles.navLabel}>Your places</Text>
+            <Text style={[styles.navIcon, activeTab === "account" && styles.navIconActive]}>↗</Text>
+            <Text style={[styles.navLabel, activeTab === "account" && styles.navLabelActive]}>Your places</Text>
           </Pressable>
         </View>
       ) : null}
@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.page },
   header: { minHeight: 74, paddingHorizontal: 19, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.surface },
   brandLockup: { flexDirection: "row", alignItems: "center", gap: 10 },
-  brandMark: { width: 34, height: 34, borderRadius: 11, overflow: "hidden", backgroundColor: colors.brand },
+  brandMark: { width: 34, height: 34, borderRadius: 11, overflow: "hidden", backgroundColor: colors.page },
   brandName: { fontFamily: "Manrope",  color: colors.ink, fontSize: 19, lineHeight: 23, fontWeight: "700", letterSpacing: -0.8 },
   brandCopy: { gap: 1 },
   brandCaption: { fontFamily: "Manrope",  color: colors.subtle, fontSize: 8, lineHeight: 11, fontWeight: "700", letterSpacing: 0.5 },
