@@ -476,3 +476,8 @@ h1,h2,h3,.merchant-editorial{font-family:var(--font-display),system-ui,sans-seri
 
 /* System fallbacks keep text legible if the optional external typefaces are unavailable. */
 :root{--font-display:"DM Sans","Manrope","Segoe UI",Arial,sans-serif;--font-body:"Manrope","Segoe UI",Arial,sans-serif;--font-editorial:var(--font-display);--font-sans:var(--font-body)}
+
+header.merchant-page-heading { flex-wrap: wrap; }
+header.merchant-page-heading > div { min-width: 0; }
+.merchant-scope { max-width: 100%; }
+.merchant-scope select { max-width: 100%; }

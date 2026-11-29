@@ -543,7 +543,6 @@ Potential future extensions include:
 * Advanced review and reputation systems
 * Business performance dashboards
 * Enterprise multi-location management
-* Native merchant operations beyond the existing consumer Android app
 
 ---
 
@@ -553,7 +552,7 @@ The Android consumer application lives in `mobile-client/`. The canonical instal
 
 Release automation checks the native bundle, signature, package identity, version progression, in-place upgrade signing compatibility, and downloaded checksum before retiring older Android releases. These checks do **not** replace live customer and merchant testing of sign-in, queue transitions, QR redemption, and reconnect behavior.
 
-See [Android release instructions](.github/ANDROID_RELEASE.md) for signing and verification. The merchant experience remains a separate web application; the Android app links to the merchant landing page rather than claiming a native merchant dashboard.
+See [Android release instructions](.github/ANDROID_RELEASE.md) for signing and verification. The v1.2 candidate adds a separate **Spotly Business** package, `com.pingfloyd.spotly.business`, with native queue, QR, outlets, services, activity and business settings. Consumer source includes saved places, visit history, reviews and profile editing. These candidate capabilities require installed and live journey acceptance before paired APK publication; the currently published stable release remains the installation source until that gate passes.
 
 ---
 

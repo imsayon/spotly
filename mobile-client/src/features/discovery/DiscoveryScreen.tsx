@@ -1,8 +1,9 @@
 import { useCallback, useRef, useState } from "react";
 import * as Location from "expo-location";
-import { useRouter } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useFocusEffect, useRouter } from "expo-router";
+import { AppState, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import api from "../../lib/api";
+import { useAuth } from "../../providers/AuthProvider";
 import {
   Button,
   Card,
@@ -14,7 +15,7 @@ import {
   Notice,
   PageFrame,
 } from "../ui";
-import { Eyebrow, SectionHeading, StatusPill, palette } from "../experience";
+import { Eyebrow, StatusPill, VisitProgress, palette } from "../experience";
 
 type Center = { latitude: number; longitude: number; label: string };
 type DiscoveryOutlet = {
@@ -31,6 +32,24 @@ type SearchMode = "nearby" | "global";
 
 export default function DiscoveryScreen() {
   const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
+  const [pass, setPass] = useState<{ id: string; tokenNumber: number; status: string; outlet?: { name: string } } | null>(null);
+  const [passError, setPassError] = useState(false);
+  useFocusEffect(useCallback(() => {
+    let active = true, fetching = false;
+    setPass(null);
+    const refresh = async () => {
+      if (!user || authLoading || fetching) return;
+      fetching = true;
+      try { const result = await api.get("/queue/active"); if (active) { setPass(result.data.data ?? null); setPassError(false); } }
+      catch { if (active) setPassError(true); }
+      finally { fetching = false; }
+    };
+    void refresh();
+    const timer = setInterval(() => { if (AppState.currentState === "active") void refresh(); }, 20_000);
+    const listener = AppState.addEventListener("change", state => { if (state === "active") void refresh(); });
+    return () => { active = false; clearInterval(timer); listener.remove(); };
+  }, [user, authLoading]));
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const [categories, setCategories] = useState<string[]>([]);
@@ -168,12 +187,31 @@ export default function DiscoveryScreen() {
   return (
     <PageFrame activeTab="discover">
       <View style={styles.discoveryHero}>
-        <View style={styles.heroCircle} accessible={false} />
-        <Eyebrow inverse>SPOTLY / EXPLORE</Eyebrow>
-        <Text style={styles.discoveryTitle}>Your next stop,</Text>
-        <Text style={styles.discoveryAccent}>made easier.</Text>
-        <Text style={styles.discoverySub}>A good day leaves room for the places that matter. Find an outlet and see whether it is accepting requests.</Text>
+        <View style={styles.heroTopline}><Eyebrow>{user ? "YOUR PERSONAL SPACE" : "YOUR CITY. YOUR TIME."}</Eyebrow><Text style={styles.heroEdition}>SPOTLY / EVERYDAY</Text></View>
+        <Text style={styles.discoveryTitle}>{user ? "Where will your\nday take you?" : "Find your place.\nKeep your day."}</Text>
+        <Text style={styles.discoverySub}>Good coffee. Everyday care. A little time for you. Find a place and request your spot.</Text>
       </View>
+      {pass ? <Pressable accessibilityRole="button" accessibilityLabel="Open your current pass" onPress={() => router.push({ pathname: "/queue", params: { entryId: pass.id } })} style={styles.passPanel}>
+        <View style={styles.passHeader}><Eyebrow inverse>YOUR DIGITAL PASS</Eyebrow><Text style={styles.passCopy}>OPEN PASS ↗</Text></View>
+        <View style={styles.passBody}><Text style={styles.passNumber}>{String(pass.tokenNumber).padStart(3, "0")}</Text><View style={styles.passInfo}><Text style={styles.passOutlet}>{pass.outlet?.name ?? "Your visit"}</Text><Text style={styles.passCopy}>{pass.status === "PENDING_ACCEPTANCE" ? "Awaiting acceptance" : pass.status === "CALLED" ? "You’ve been called" : pass.status.replaceAll("_", " ")}</Text></View></View>
+        <VisitProgress status={pass.status as "PENDING_ACCEPTANCE" | "WAITING" | "CALLED"} />
+      </Pressable> : null}
+      {passError ? <Notice>Your current pass could not be refreshed. Open Your ticket to check its latest status.</Notice> : null}
+      {!searched ? <View style={styles.neighborhood}>
+        <View style={styles.mapHeader}><Text style={styles.mapKicker}>EXPLORE THE EVERYDAY</Text><Text style={styles.mapCaption}>ILLUSTRATED NEIGHBORHOOD</Text></View>
+        <View style={styles.mapCanvas}>
+          <Image source={require("../../../assets/neighborhood.png")} style={styles.mapImage} resizeMode="cover" accessible={false} />
+          {[
+            { label: "Coffee", term: "coffee", symbol: "☕", left: "17%", top: "23%" },
+            { label: "Salon", term: "salon", symbol: "✂", left: "69%", top: "18%" },
+            { label: "Health", term: "clinic", symbol: "+", left: "56%", top: "60%" },
+            { label: "Dining", term: "restaurant", symbol: "◌", left: "17%", top: "70%" },
+          ].map(place => <Pressable key={place.label} accessibilityRole="button" accessibilityLabel={`Search ${place.label.toLowerCase()} businesses`} style={[styles.mapPin, { left: place.left as `${number}%`, top: place.top as `${number}%` }]} onPress={() => { setQuery(place.term); void runSearch({ query: place.term, center: null }); }}>
+            <View style={styles.mapPinIcon}><Text style={styles.mapSymbol}>{place.symbol}</Text></View><Text style={styles.mapPinLabel}>{place.label}</Text>
+          </Pressable>)}
+        </View>
+        <View style={styles.mapFoot}><View style={styles.mapFootCopy}><Text style={styles.mapFootTitle}>A good place to start.</Text><Text style={styles.bodyText}>Tap a category to find real outlets.</Text></View><Pressable style={styles.locateAction} accessibilityRole="button" accessibilityLabel="Find places near me" accessibilityState={{ busy: locationLoading }} onPress={() => void useCurrentLocation()}><Text style={styles.locateText}>{locationLoading ? "…" : "↗"}</Text></Pressable></View>
+      </View> : null}
 
       <Card style={styles.searchCard}>
         <Field
@@ -186,7 +224,7 @@ export default function DiscoveryScreen() {
         />
         <View style={styles.searchActions}>
           <Button label="Search" onPress={() => void runSearch()} loading={loading} />
-          <Button label={center ? "Use my location" : "Find nearby"} tone="secondary" onPress={() => void useCurrentLocation()} loading={locationLoading} />
+          <Button label={center ? "Use my location" : "Near me"} tone="secondary" onPress={() => void useCurrentLocation()} loading={locationLoading} />
           {center ? <Button label="Search everywhere" tone="quiet" onPress={() => void runSearch({ center: null })} loading={loading} /> : null}
         </View>
         {center ? <Text style={styles.locationLabel}>Area: {center.label}</Text> : null}
@@ -196,31 +234,6 @@ export default function DiscoveryScreen() {
         {locationMessage ? <Notice>{locationMessage}</Notice> : null}
       </Card>
 
-      {!searched ? (
-        <View style={styles.quickSearch}>
-          <SectionHeading eyebrow="START SOMEWHERE" title="What's on your list?" />
-          <View style={styles.quickCategories}>
-            {[
-              ["Coffee", "coffee"],
-              ["Dining", "restaurant"],
-              ["Health", "clinic"],
-              ["Salon", "salon"],
-            ].map(([label, term]) => (
-              <Pressable
-                key={label}
-                accessibilityRole="button"
-                accessibilityLabel={`Search ${label.toLowerCase()} businesses`}
-                onPress={() => { setQuery(term); void runSearch({ query: term, center: null }); }}
-                style={({ pressed }) => [styles.quickCategory, pressed && styles.quickCategoryPressed]}
-              >
-                <Text style={styles.quickCategoryInitial}>{label.charAt(0)}</Text>
-                <Text style={styles.quickCategoryLabel}>{label}</Text>
-                <Text style={styles.quickCategoryArrow}>↗</Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-      ) : null}
 
       {areaPanelOpen ? (
         <Card>
@@ -245,13 +258,13 @@ export default function DiscoveryScreen() {
 
       {error ? <Notice tone="error">{error}</Notice> : null}
 
-      <View style={styles.resultsHeading}>
+      {searched ? <View style={styles.resultsHeading}>
         <View>
           <Text style={styles.kicker}>{mode === "nearby" ? "NEARBY" : mode === "global" ? "SEARCH RESULTS" : "YOUR NEXT STOP"}</Text>
           <Text style={styles.sectionTitle}>{loading ? "Finding places…" : error ? "Places unavailable" : searched ? `${outlets.length} ${outlets.length === 1 ? "outlet" : "outlets"}` : "Ready when you are"}</Text>
         </View>
         {error ? <Pressable onPress={() => void runSearch()} accessibilityRole="button"><Text style={styles.textLink}>Retry</Text></Pressable> : null}
-      </View>
+      </View> : null}
 
       {searched && outlets.length > 0 ? (
         <View style={styles.categoryRow}>
@@ -264,13 +277,6 @@ export default function DiscoveryScreen() {
       ) : null}
 
       {loading ? <LoadingState label={mode === "global" ? "Searching for places…" : "Looking for nearby places…"} /> : null}
-      {!loading && !searched ? (
-        <Card style={styles.emptyCard}>
-          <Text style={styles.emptyTitle}>Start with a place or a search.</Text>
-          <Text style={styles.bodyText}>Allow location for outlets within 10 km, or search everywhere by business, category, or place name.</Text>
-          <Button label="Find places near me" onPress={() => void useCurrentLocation()} loading={locationLoading} />
-        </Card>
-      ) : null}
       {!loading && searched && !error && outlets.length === 0 ? (
         <Card style={styles.emptyCard}>
           <Text style={styles.emptyTitle}>No outlets found</Text>
@@ -305,49 +311,63 @@ export default function DiscoveryScreen() {
 }
 
 const styles = StyleSheet.create({
-
-  discoveryHero: { position: "relative", overflow: "hidden", borderRadius: 22, backgroundColor: palette.night, paddingHorizontal: 21, paddingTop: 27, paddingBottom: 29, gap: 4 },
-  heroCircle: { position: "absolute", top: -110, right: -110, width: 255, height: 255, borderRadius: 130, borderWidth: 40, borderColor: "#4A3543" },
-  discoveryTitle: { color: palette.pearl, fontSize: 34, lineHeight: 41, letterSpacing: -1.05, fontWeight: "700", marginTop: 12 },
-  discoveryAccent: { color: palette.coral, fontSize: 34, lineHeight: 41, letterSpacing: -1.05, fontWeight: "600" },
-  discoverySub: { color: palette.faded, fontSize: 12.5, lineHeight: 20, maxWidth: 315, marginTop: 10 },
-  quickSearch: { gap: 14 },
-  quickCategories: { flexDirection: "row", flexWrap: "wrap", gap: 9 },
-  quickCategory: { width: "48.5%", flexGrow: 1, minHeight: 110, padding: 14, borderRadius: 17, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 3 },
-  quickCategoryPressed: { backgroundColor: colors.brandSoft },
-  quickCategoryInitial: { color: colors.brandStrong, fontSize: 27, fontWeight: "600", lineHeight: 32 },
-  quickCategoryLabel: { color: colors.ink, fontSize: 13, fontWeight: "700" },
-  quickCategoryArrow: { position: "absolute", top: 12, right: 14, color: colors.secondary, fontSize: 17 },
-  outletCategory: { color: colors.brandStrong, fontSize: 11, fontWeight: "700", letterSpacing: 0.15 },
+  discoveryHero: { paddingTop: 4, paddingBottom: 3, gap: 14 },
+  heroTopline: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10 },
+  heroEdition: { fontFamily: "Manrope", fontSize: 8, letterSpacing: .6, color: colors.subtle, fontWeight: "700" },
+  discoveryTitle: { fontFamily: "DM Sans", color: colors.ink, fontSize: 43, lineHeight: 46, letterSpacing: -1.9, fontWeight: "600" },
+  discoverySub: { fontFamily: "Manrope", color: colors.secondary, fontSize: 13, lineHeight: 21, maxWidth: 360 },
+  neighborhood: { borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  mapHeader: { flexDirection: "row", justifyContent: "space-between", gap: 8, padding: 13, borderBottomWidth: 1, borderBottomColor: colors.border },
+  mapKicker: { fontFamily: "Manrope", fontSize: 8, fontWeight: "700", letterSpacing: .8, color: colors.brandStrong },
+  mapCaption: { fontFamily: "Manrope", fontSize: 7, fontWeight: "700", letterSpacing: .35, color: colors.secondary },
+  mapCanvas: { height: 244, overflow: "hidden" },
+  mapImage: { position: "absolute", width: "100%", height: "100%" },
+  mapPin: { position: "absolute", alignItems: "center", transform: [{ translateX: -19 }, { translateY: -19 }], minWidth: 50, minHeight: 54 },
+  mapPinIcon: { width: 39, height: 39, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center", elevation: 3 },
+  mapSymbol: { color: colors.brandStrong, fontFamily: "DM Sans", fontSize: 21, fontWeight: "600" },
+  mapPinLabel: { backgroundColor: colors.surface, color: colors.ink, borderRadius: 5, marginTop: 4, paddingVertical: 3, paddingHorizontal: 7, fontFamily: "Manrope", fontSize: 9, fontWeight: "700" },
+  mapFoot: { padding: 16, flexDirection: "row", alignItems: "center", gap: 12 },
+  mapFootCopy: { flex: 1, gap: 3 },
+  mapFootTitle: { color: colors.ink, fontFamily: "DM Sans", fontWeight: "600", fontSize: 18, letterSpacing: -.5 },
+  locateAction: { width: 46, height: 46, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.brand },
+  locateText: { color: colors.white, fontSize: 25 },
+  passPanel: { backgroundColor: palette.night, padding: 20, gap: 15, borderRadius: 18 },
+  passHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10 },
+  passBody: { flexDirection: "row", alignItems: "center", gap: 20 },
+  passInfo: { flex: 1, gap: 7, borderLeftWidth: 1, borderLeftColor: palette.nightLine, paddingLeft: 17 },
+  passNumber: { fontFamily: "DM Sans", fontWeight: "600", fontSize: 67, lineHeight: 75, letterSpacing: -3, color: palette.pearl, fontVariant: ["tabular-nums"] },
+  passOutlet: { fontFamily: "DM Sans", fontWeight: "600", fontSize: 20, color: palette.pearl },
+  passCopy: { fontFamily: "Manrope", fontSize: 10, color: palette.faded, letterSpacing: .2 },
+  outletCategory: { fontFamily: "Manrope",  color: colors.brandStrong, fontSize: 11, fontWeight: "700", letterSpacing: 0.15 },
   openDetailsBox: { borderRadius: 10, minHeight: 32, backgroundColor: colors.brandSoft, paddingHorizontal: 10, alignItems: "center", justifyContent: "center" },
 
-  searchCard: { gap: 15, padding: 18, borderRadius: 19, marginTop: -3 },
+  searchCard: { gap: 14, padding: 18, borderRadius: 18 },
   searchActions: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  locationLabel: { color: colors.secondary, fontSize: 12 },
-  textLink: { color: colors.brandStrong, fontWeight: "700", fontSize: 13 },
+  locationLabel: { fontFamily: "Manrope",  color: colors.secondary, fontSize: 12 },
+  textLink: { fontFamily: "Manrope",  color: colors.brandStrong, fontWeight: "700", fontSize: 13 },
   areaOption: { paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.border, gap: 4 },
-  areaLabel: { color: colors.ink, fontSize: 14, lineHeight: 20 },
+  areaLabel: { fontFamily: "Manrope",  color: colors.ink, fontSize: 14, lineHeight: 20 },
   resultsHeading: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginTop: 8 },
-  kicker: { color: colors.brandStrong, fontSize: 10, letterSpacing: 1.3, fontWeight: "800" },
-  sectionTitle: { marginTop: 5, color: colors.ink, fontSize: 24, lineHeight: 29, fontWeight: "600", letterSpacing: -0.6 },
+  kicker: { fontFamily: "Manrope",  color: colors.brandStrong, fontSize: 10, letterSpacing: 1.3, fontWeight: "700" },
+  sectionTitle: { fontFamily: "DM Sans",  marginTop: 5, color: colors.ink, fontSize: 24, lineHeight: 29, fontWeight: "600", letterSpacing: -0.6 },
   categoryRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   categoryChip: { paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: colors.border, borderRadius: 99, backgroundColor: colors.surface },
   categoryChipActive: { borderColor: colors.brand, backgroundColor: colors.brand },
-  categoryLabel: { color: colors.secondary, fontSize: 12, fontWeight: "700" },
+  categoryLabel: { fontFamily: "Manrope",  color: colors.secondary, fontSize: 12, fontWeight: "700" },
   categoryLabelActive: { color: colors.white },
   emptyCard: { alignItems: "flex-start", backgroundColor: colors.surface },
-  emptyTitle: { color: colors.ink, fontSize: 17, fontWeight: "700" },
-  bodyText: { color: colors.secondary, fontSize: 13, lineHeight: 19 },
+  emptyTitle: { fontFamily: "DM Sans",  color: colors.ink, fontSize: 17, fontWeight: "600" },
+  bodyText: { fontFamily: "Manrope",  color: colors.secondary, fontSize: 13, lineHeight: 19 },
   outletCard: { gap: 7, padding: 19, borderRadius: 19 },
   outletTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4 },
   outletMark: { width: 42, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: colors.brandSoft },
-  outletInitial: { color: colors.brandStrong, fontSize: 18, fontWeight: "800" },
+  outletInitial: { fontFamily: "Manrope",  color: colors.brandStrong, fontSize: 18, fontWeight: "700" },
   outletStatusRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   statusDot: { width: 7, height: 7, borderRadius: 4 },
-  outletStatus: { color: colors.secondary, fontSize: 11, fontWeight: "700" },
-  merchantName: { color: colors.brandStrong, fontSize: 12, fontWeight: "700" },
-  outletName: { color: colors.ink, fontSize: 23, lineHeight: 28, letterSpacing: -0.45, fontWeight: "600" },
+  outletStatus: { fontFamily: "Manrope",  color: colors.secondary, fontSize: 11, fontWeight: "700" },
+  merchantName: { fontFamily: "Manrope",  color: colors.brandStrong, fontSize: 12, fontWeight: "700" },
+  outletName: { fontFamily: "DM Sans",  color: colors.ink, fontSize: 23, lineHeight: 28, letterSpacing: -0.45, fontWeight: "600" },
   outletFooter: { marginTop: 6, paddingTop: 11, borderTopWidth: 1, borderTopColor: colors.border, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  distance: { color: colors.secondary, fontSize: 12 },
-  openDetails: { color: colors.brandStrong, fontSize: 12, fontWeight: "700" },
+  distance: { fontFamily: "Manrope",  color: colors.secondary, fontSize: 12 },
+  openDetails: { fontFamily: "Manrope",  color: colors.brandStrong, fontSize: 12, fontWeight: "700" },
 });

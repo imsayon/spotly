@@ -32,6 +32,8 @@ export default function ServicesPage() {
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [editing, setEditing] = useState<MenuItem | null>(null);
   const [saving, setSaving] = useState(false);
+  const [addingCategory, setAddingCategory] = useState(false);
+  const [categoryName, setCategoryName] = useState("");
   const [outletId, setOutletId] = useState("");
   const pageRef = useRef<HTMLDivElement>(null);
 
@@ -88,14 +90,22 @@ export default function ServicesPage() {
   const updateDraft = (key: keyof Draft, value: string) =>
     setDraft((current) => ({ ...current, [key]: value }));
 
-  const createCategory = async () => {
-    const name = window.prompt("Category name")?.trim();
-    if (!name || !outletId) return;
+  const createCategory = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const name = categoryName.trim();
+    if (!name || !outletId || saving) return;
+    setSaving(true);
+    setError("");
     try {
       await api.post("/menu/category", { outletId, name });
       await reload();
+      setCategoryName("");
+      setAddingCategory(false);
     } catch {
-      setError("Category could not be created");
+      await reload().catch(() => {});
+      setError("Category creation could not be confirmed. Check the list before trying again.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -206,6 +216,7 @@ export default function ServicesPage() {
           <label htmlFor="services-outlet">Outlet</label>
           <select
             id="services-outlet"
+            disabled={saving}
             value={outletId}
             onChange={(event) => {
               setOutletId(event.target.value);
@@ -243,12 +254,17 @@ export default function ServicesPage() {
         </button>
         <button
           className="merchant-button secondary"
-          onClick={createCategory}
-          disabled={!outletId}
+          onClick={() => setAddingCategory(!addingCategory)}
+          aria-expanded={addingCategory}
+          disabled={!outletId || saving}
         >
           Add category
         </button>
       </div>
+      {addingCategory ? <form onSubmit={createCategory} className="merchant-card" style={{ padding: 20, marginBottom: 20 }}>
+        <div className="merchant-field"><label htmlFor="category-name">Category name</label><input id="category-name" value={categoryName} onChange={event => setCategoryName(event.target.value)} required maxLength={100} disabled={saving} autoFocus /></div>
+        <div style={{ display: "flex", gap: 10, marginTop: 14 }}><button className="merchant-button" type="submit" disabled={saving || !categoryName.trim()}>{saving ? "Saving category…" : "Save category"}</button><button className="merchant-button secondary" type="button" disabled={saving} onClick={() => setAddingCategory(false)}>Cancel</button></div>
+      </form> : null}
       {!selectedOutlet ? <div className="merchant-empty">Choose an available outlet to manage its services.</div> : loading ? (
         <div className="merchant-card merchant-empty">Loading services…</div>
       ) : categories.length === 0 && items.length === 0 ? (

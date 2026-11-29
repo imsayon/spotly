@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import "./auth-official.css";
 import { env } from "@/lib/env";
 import { useRouter } from "next/navigation";
 import { animeReveal, BrandMark, Ic } from "@spotly/ui";
@@ -406,33 +407,36 @@ function AuthFrame({
     };
   }, []);
   return (
-    <main ref={frameRef} className="auth-page">
-      <div className="auth-page-brand">
-        <span className="merchant-redesign-mark">
-          <BrandMark />
-        </span>
-        <span>spotly. / business</span>
-      </div>
-      <section className="merchant-card auth-page-card">
-        <div
-          className="merchant-kicker"
-          style={{ color: "var(--brand-strong)" }}
-        >
-          Merchant account
+    <main ref={frameRef} className="auth-page spotly-auth-official">
+      <div className="ao-shell">
+        <aside className="ao-story" aria-label="Spotly Business identity">
+          <div className="ao-story-head"><span className="ao-monogram"><BrandMark /></span><strong>spotly<span>.</span> <small>/ business</small></strong></div>
+          <div className="ao-story-content">
+            <div className="ao-eyebrow">THE BUSINESS EXPERIENCE</div>
+            <h2>Your front desk. In good hands.</h2>
+            <p>A calmer way to serve your next customer.</p>
+            <div className="ao-story-illustration" aria-hidden="true">
+              <div className="ao-illust-line"><span>01</span><i/><span>02</span><i/><span>03</span></div>
+              <div className="ao-illust-ticket"><small>SPOTLY / THE NEXT STEP</small><strong>One queue, under control.</strong><span>Receive · Call · Complete</span></div>
+            </div>
+          </div>
+          <div className="ao-story-foot">THE BUSINESS SIDE <span>ONE CLEAR VISIT AT A TIME.</span></div>
+        </aside>
+        <div className="ao-form-side">
+          <div className="auth-page-brand"><span className="merchant-redesign-mark"><BrandMark /></span><span>spotly. / business</span></div>
+          <section className="merchant-card auth-page-card">
+            <div className="merchant-kicker">Your merchant account</div>
+            <h1>{title}</h1>
+            <p>{subtitle}</p>
+            {children}
+          </section>
+          <div className="ao-auth-other">
+            <Link className="spotly-auth-switch" href={env.NEXT_PUBLIC_CONSUMER_URL}>For customers <Ic.Arrow size={14} /></Link>
+            <Link className="auth-page-back" href="/">Return to Spotly Business</Link>
+          </div>
+          <div className="ao-trust-note"><span>SECURE SIGN IN</span><p>We only ask for information needed to manage your outlet.</p></div>
         </div>
-        <h1>{title}</h1>
-        <p>{subtitle}</p>
-        {children}
-      </section>
-      <div className="spotly-auth-context" aria-label="How this Spotly experience works">
-        <span>YOUR SPOTLY EXPERIENCE</span>
-        <strong>Review requests · Call the next visitor · Complete a visit</strong>
-        <p>The customer and the counter follow the same confirmed queue.</p>
       </div>
-      <Link className="spotly-auth-switch" href={env.NEXT_PUBLIC_CONSUMER_URL}>For customers <Ic.Arrow size={14} /></Link>
-      <Link className="auth-page-back" href="/">
-        Return to Spotly business
-      </Link>
     </main>
   );
 }

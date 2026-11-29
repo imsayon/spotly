@@ -98,6 +98,14 @@ export class QueueService {
       ORDER BY q."createdAt"`;
   }
 
+  async getOutletVerification(outletId: string, userId: string) {
+    await this.prisma.assertOutletOwner(outletId, userId);
+    return this.prisma.queueEntry.findFirst({
+      where: { outletId, status: "CALLED", verificationUsedAt: { not: null } },
+      select: { id: true, outletId: true, verificationUsedAt: true },
+    }).then(entry => entry ? { entryId: entry.id, outletId: entry.outletId, verifiedAt: entry.verificationUsedAt } : null);
+  }
+
   async getActiveEntry(userId: string) {
     await this.cleanupStalePendingEntries();
     return this.prisma.queueEntry.findFirst({

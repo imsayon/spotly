@@ -1,0 +1,124 @@
+name: Spotly dual Android preview builds
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: spotly-dual-preview-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+jobs:
+  preview:
+    name: Android preview - ${{ matrix.variant }}
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [consumer, business]
+    runs-on: ubuntu-24.04
+    env:
+      SPOTLY_APP_VARIANT: ${{ matrix.variant }}
+      EXPO_PUBLIC_SPOTLY_VARIANT: ${{ matrix.variant }}
+      EXPO_PUBLIC_API_URL: https://spotly-api-d1dr.onrender.com/api/v1
+      EXPO_PUBLIC_SUPABASE_URL: https://gakryaaqvjkxmhfuueuu.supabase.co
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-build-placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.21.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @spotly/types build
+      - run: pnpm --filter @spotly/mobile type-check
+      - name: Verify bundle and startup route
+        run: pnpm --filter @spotly/mobile exec expo export --platform android --output-dir ./dist-ci
+      - name: Check distinct app identity
+        run: |
+          cd mobile-client
+          pnpm exec expo config --json > /tmp/spotly-variant-config.json
+          node -e "const c=require('/tmp/spotly-variant-config.json'); const v=process.env.SPOTLY_APP_VARIANT; const name=v==='business'?'Spotly Business':'Spotly';const id=v==='business'?'com.pingfloyd.spotly.business':'com.pingfloyd.spotly';if(c.name!==name||c.android.package!==id){console.error(c.name,c.android.package,name,id);process.exit(1)}console.log(c.name,c.android.package)"
+
+      - name: Confirm production signing setup
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            test -n "${!name}" || { echo "::error::Missing $name"; exit 1; }
+          done
+          umask 077
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/spotly-upload.jks"
+      - name: Clean prebuild and assemble signed native APK
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/spotly-upload.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          pnpm --filter @spotly/mobile exec expo prebuild --clean --platform android
+          # GitHub-hosted runners already provide JDK 17. The optional Foojay resolver
+          # occasionally cannot be downloaded by a fresh Gradle daemon. Avoid this
+          # resolver while retaining the explicitly configured JDK toolchain.
+          foojay="$(find node_modules/.pnpm -path '*/@react-native/gradle-plugin/settings.gradle.kts' -print -quit)"
+          if [ -n "$foojay" ]; then
+            sed -i '/org.gradle.toolchains.foojay-resolver-convention/d' "$foojay"
+            echo "Using preinstalled JDK 17, without optional Foojay toolchain resolver"
+          fi
+          (cd mobile-client/android && ./gradlew --no-daemon assembleRelease)
+      - name: Verify signing, binary package and version
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/spotly-upload.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          apk="mobile-client/android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$apk"
+          apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print | sort -V | tail -1)"
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt -print | sort -V | tail -1)"
+          "$apksigner" verify "$apk"
+          cert="$("$apksigner" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          keycert="$(keytool -exportcert -alias "$ANDROID_KEY_ALIAS" -keystore "$ANDROID_KEYSTORE_PATH" -storepass:env ANDROID_KEYSTORE_PASSWORD | sha256sum | cut -d' ' -f1)"
+          test "$cert" = "$keycert" || { echo "::error::Wrong signing identity"; exit 1; }
+          badging="$("$aapt" dump badging "$apk" | head -1)"
+          if [ "$SPOTLY_APP_VARIANT" = business ]; then
+            expected="com.pingfloyd.spotly.business"
+            output="Spotly-Business.apk"
+          else
+            expected="com.pingfloyd.spotly"
+            output="Spotly.apk"
+          fi
+          [[ "$badging" == *"name='$expected'"* ]] || { echo "::error::Unexpected package: $badging"; exit 1; }
+          [[ "$badging" == *"versionName='1.2.0'"* ]] || { echo "::error::Unexpected version: $badging"; exit 1; }
+          cp "$apk" "$output"
+          sha256sum "$output" > "$output.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-candidate-${{ matrix.variant }}
+          path: |
+            Spotly*.apk
+            Spotly*.apk.sha256
+          retention-days: 14
+          if-no-files-found: error
+      - name: Remove temporary signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/spotly-upload.jks"

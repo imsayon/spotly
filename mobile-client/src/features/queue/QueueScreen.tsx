@@ -28,9 +28,9 @@ function statusMessage(status: QueueStatus, ahead: number | null) {
     const headline = ahead === null ? "Your place is confirmed" : ahead === 0 ? "You’re next" : `${ahead} ${ahead === 1 ? "person" : "people"} ahead`;
     return [headline, "The outlet will call your token when it is your turn."];
   }
-  if (status === "CALLED") return ["Your turn", "Please go to the counter now."];
+  if (status === "CALLED") return ["Your turn has been called", "Show your one-time pass when the outlet asks to verify your visit."];
   if (status === "SERVED") return ["Visit complete", "Thanks for using Spotly."];
-  if (status === "MISSED") return ["Request ended", "This request expired or was ended by the outlet."];
+  if (status === "MISSED") return ["Request ended", "The outlet ended this request. Check with the business if you need more information."];
   if (status === "CANCELLED") return ["You left the queue", "This request cannot be restored."];
   return ["Request ended", "This queue ticket is no longer active."];
 }
@@ -40,6 +40,7 @@ export default function QueueScreen() {
   const params = useLocalSearchParams<{ entryId?: string | string[] }>();
   const entryId = Array.isArray(params.entryId) ? params.entryId[0] : params.entryId;
   const { user, loading: authLoading } = useAuth();
+  const [tab, setTab] = useState<"Updates" | "Details" | "Verify">("Updates");
   const [entry, setEntry] = useState<Ticket | null>(null);
   const [snapshot, setSnapshot] = useState<QueueSnapshotEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -195,8 +196,8 @@ export default function QueueScreen() {
               {entry.outlet?.address ? <Text style={styles.venueAddress}>{entry.outlet.address}</Text> : null}
             </View>
             <View style={styles.tokenPanel}>
-              <Text style={styles.tokenEyebrow}>{entry.status === "PENDING_ACCEPTANCE" ? "WAITING FOR ACCEPTANCE" : "YOUR CONFIRMED TICKET"}</Text>
-              <Text style={styles.tokenBig} adjustsFontSizeToFit numberOfLines={1}>{entry.status === "PENDING_ACCEPTANCE" ? "—" : String(entry.tokenNumber).padStart(3, "0")}</Text>
+              <Text style={styles.tokenEyebrow}>{entry.status === "PENDING_ACCEPTANCE" ? "WAITING FOR ACCEPTANCE" : "YOUR VISIT REFERENCE"}</Text>
+              <Text style={styles.tokenBig} adjustsFontSizeToFit numberOfLines={1}>{String(entry.tokenNumber).padStart(3, "0")}</Text>
               <View style={styles.ticketPerforation} />
             </View>
             <View style={styles.ticketStatus}>
@@ -210,7 +211,10 @@ export default function QueueScreen() {
               {lastUpdated ? <Text style={styles.finePrintTime}>Checked {new Date(lastUpdated).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</Text> : null}
             </View>
           </View>
-          {entry.status === "WAITING" && ahead !== null ? (
+          <View style={styles.tabs} accessibilityRole="tablist">{(["Updates", "Details", "Verify"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: tab === value }} onPress={() => setTab(value)} style={[styles.tab, tab === value && styles.tabSelected]}><Text style={[styles.tabLabel, tab === value && styles.tabSelectedLabel]}>{value}</Text></Pressable>)}</View>
+          {tab === "Updates" ? <Card><Eyebrow>LATEST CONFIRMED STATUS</Eyebrow><Text style={styles.cardTitle}>{headline}</Text><Text style={styles.bodyText}>{explanation}</Text><Button label="Refresh status" tone="quiet" onPress={() => void load(true)} loading={refreshing} /></Card> : null}
+          {tab === "Details" ? <Card><Eyebrow>VISIT DETAILS</Eyebrow><Text style={styles.cardTitle}>{entry.outlet?.name ?? "Your outlet"}</Text><Text style={styles.bodyText}>{entry.outlet?.address ?? "Address not provided"}</Text><Text style={styles.bodyText}>Requested {new Date(entry.createdAt).toLocaleString()}</Text><Text style={styles.bodyText}>Reference {String(entry.tokenNumber).padStart(3, "0")} stays fixed. Acceptance confirms your place.</Text></Card> : null}
+          {tab === "Updates" && entry.status === "WAITING" && ahead !== null ? (
             <Card style={styles.positivePanel}>
               <Text style={styles.queueInsightLabel}>YOUR POSITION</Text>
               <Text style={styles.queueInsightValue}>{ahead === 0 ? "You're next." : `${ahead} ${ahead === 1 ? "person" : "people"} ahead.`}</Text>
@@ -226,7 +230,7 @@ export default function QueueScreen() {
               <Button label="Leave queue" tone="danger" onPress={cancelRequest} loading={canceling} />
             </View>
           ) : null}
-          {entry.status === "CALLED" && !error ? <VerificationQr key={entry.id} entryId={entry.id} /> : null}
+          {tab === "Verify" ? entry.status === "CALLED" && !error && !stale ? <VerificationQr key={entry.id} entryId={entry.id} /> : <Notice>{stale ? "Refresh this ticket before showing a code." : "A verification code is available when your turn is called."}</Notice> : null}
           <Button label="Discover more places" tone="secondary" onPress={() => router.replace("/discover")} />
         </>
       ) : null}
@@ -235,30 +239,35 @@ export default function QueueScreen() {
 }
 
 const styles = StyleSheet.create({
-  cardTitle: { color: colors.ink, fontSize: 20, lineHeight: 27, fontWeight: "700" },
-  bodyText: { color: colors.secondary, fontSize: 12.5, lineHeight: 20 },
+  tabs: { flexDirection: "row", borderBottomWidth: 1, borderColor: colors.border },
+  tab: { flex: 1, alignItems: "center", justifyContent: "center", minHeight: 48, borderBottomWidth: 3, borderBottomColor: "transparent" },
+  tabSelected: { borderBottomColor: colors.brand },
+  tabLabel: { color: colors.secondary, fontFamily: "Manrope", fontSize: 14 },
+  tabSelectedLabel: { color: colors.brandStrong, fontWeight: "700" },
+  cardTitle: { fontFamily: "DM Sans",  color: colors.ink, fontSize: 20, lineHeight: 27, fontWeight: "600" },
+  bodyText: { fontFamily: "Manrope",  color: colors.secondary, fontSize: 12.5, lineHeight: 20 },
   ticketCard: { gap: 18, borderRadius: 23, paddingHorizontal: 22, paddingVertical: 23, overflow: "hidden", backgroundColor: palette.night, borderColor: palette.nightLine, borderWidth: 1 },
   ticketHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  ticketSerial: { color: palette.faded, fontWeight: "700", fontSize: 10, letterSpacing: 1.1 },
+  ticketSerial: { fontFamily: "Manrope",  color: palette.faded, fontWeight: "700", fontSize: 10, letterSpacing: 1.1 },
   ticketVenue: { gap: 5, marginTop: 5 },
-  venueMerchant: { color: palette.faded, fontSize: 10, letterSpacing: 1.15, fontWeight: "700" },
-  venueName: { color: palette.pearl, fontSize: 20, fontWeight: "700", lineHeight: 26, letterSpacing: -0.4 },
-  venueAddress: { color: palette.faded, fontSize: 12.5, lineHeight: 19 },
+  venueMerchant: { fontFamily: "Manrope",  color: palette.faded, fontSize: 10, letterSpacing: 1.15, fontWeight: "700" },
+  venueName: { fontFamily: "DM Sans",  color: palette.pearl, fontSize: 20, fontWeight: "600", lineHeight: 26, letterSpacing: -0.4 },
+  venueAddress: { fontFamily: "Manrope",  color: palette.faded, fontSize: 12.5, lineHeight: 19 },
   tokenPanel: { marginTop: 6, paddingVertical: 24, backgroundColor: "#46313F", borderRadius: 17, gap: 11, alignItems: "center", position: "relative" },
-  tokenEyebrow: { color: "#EDC9D6", fontSize: 10, letterSpacing: 1.3, fontWeight: "700" },
-  tokenBig: { color: palette.pearl, fontSize: 83, fontWeight: "700", lineHeight: 91, letterSpacing: -4.1, fontVariant: ["tabular-nums"] },
+  tokenEyebrow: { fontFamily: "Manrope",  color: "#EDC9D6", fontSize: 10, letterSpacing: 1.3, fontWeight: "700" },
+  tokenBig: { fontFamily: "DM Sans",  color: palette.pearl, fontSize: 83, fontWeight: "600", lineHeight: 91, letterSpacing: -4.1, fontVariant: ["tabular-nums"] },
   ticketPerforation: { position: "absolute", left: 20, right: 20, bottom: 15, borderBottomWidth: 1, borderBottomColor: "#886D81", borderStyle: "dashed" },
   ticketStatus: { borderTopWidth: 1, borderTopColor: palette.nightLine, paddingTop: 22, gap: 9 },
-  statusCaption: { color: palette.coral, fontSize: 9.5, letterSpacing: 1.1, fontWeight: "700" },
-  ticketHeadline: { color: palette.pearl, fontSize: 25, lineHeight: 32, fontWeight: "600", letterSpacing: -0.45 },
-  ticketExplanation: { color: palette.faded, fontSize: 13, lineHeight: 21 },
+  statusCaption: { fontFamily: "Manrope",  color: palette.coral, fontSize: 9.5, letterSpacing: 1.1, fontWeight: "700" },
+  ticketHeadline: { fontFamily: "DM Sans",  color: palette.pearl, fontSize: 25, lineHeight: 32, fontWeight: "600", letterSpacing: -0.45 },
+  ticketExplanation: { fontFamily: "Manrope",  color: palette.faded, fontSize: 13, lineHeight: 21 },
   ticketFinePrint: { borderTopWidth: 1, borderTopColor: palette.nightLine, paddingTop: 16, gap: 5 },
-  finePrintText: { color: palette.faded, fontSize: 11, lineHeight: 17 },
-  finePrintTime: { color: "#A992A0", fontSize: 10, marginTop: 3 },
+  finePrintText: { fontFamily: "Manrope",  color: palette.faded, fontSize: 11, lineHeight: 17 },
+  finePrintTime: { fontFamily: "Manrope",  color: "#A992A0", fontSize: 10, marginTop: 3 },
   positivePanel: { padding: 19, backgroundColor: colors.successSoft, borderColor: "#C7DECF", gap: 6 },
-  queueInsightLabel: { color: colors.success, fontSize: 10, fontWeight: "700", letterSpacing: 1.1 },
-  queueInsightValue: { color: "#224B3C", fontSize: 25, fontWeight: "600", letterSpacing: -0.5, lineHeight: 31 },
-  queueInsightBody: { color: "#527460", fontSize: 12, lineHeight: 18 },
+  queueInsightLabel: { fontFamily: "Manrope",  color: colors.success, fontSize: 10, fontWeight: "700", letterSpacing: 1.1 },
+  queueInsightValue: { fontFamily: "DM Sans",  color: "#224B3C", fontSize: 25, fontWeight: "600", letterSpacing: -0.5, lineHeight: 31 },
+  queueInsightBody: { fontFamily: "Manrope",  color: "#527460", fontSize: 12, lineHeight: 18 },
   cancelRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", paddingHorizontal: 1 },
-  cancelHint: { color: colors.secondary, fontSize: 11, lineHeight: 16, flexShrink: 1 },
+  cancelHint: { fontFamily: "Manrope",  color: colors.secondary, fontSize: 11, lineHeight: 16, flexShrink: 1 },
 });

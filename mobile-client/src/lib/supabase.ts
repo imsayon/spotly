@@ -1,4 +1,5 @@
 import "react-native-url-polyfill/auto";
+import { appScheme } from "./variant";
 import { AppState, Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient } from "@supabase/supabase-js";
@@ -12,7 +13,7 @@ if (!supabaseUrl || !supabaseKey) {
   );
 }
 
-export const authRedirectUrl = "com.pingfloyd.spotly://auth/callback";
+export const authRedirectUrl = appScheme + "://auth/callback";
 
 export const supabase = createClient(supabaseUrl, supabaseKey, {
   auth: {

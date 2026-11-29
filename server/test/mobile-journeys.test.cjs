@@ -26,7 +26,8 @@ function nativeScreen(file, api, initial = []) {
       if (name.endsWith('/AuthProvider')) return { useAuth: () => ({ user: { id: 'user' }, loading: false, identityError: null }) };
       if (name.endsWith('/VerificationQr')) return { VerificationQr: 'VerificationQr' };
       if (name === '../experience') return { Eyebrow: 'Eyebrow', SectionHeading: 'SectionHeading', StatusPill: 'StatusPill', VisitProgress: 'VisitProgress', palette: { night: '#251A23', nightLine: '#68505F', coral: '#F3AFA7', pearl: '#FFF8F4', faded: '#D6C0CA', nightElevated: '#382934' } };
-      if (name === '../ui') return { Button: 'Button', Card: 'Card', Notice: 'Notice', PageFrame: 'PageFrame', LoadingState: 'LoadingState', colors: {}, errorMessage: e => e.message, pageTitle: () => null };
+      if (name === '@spotly/types') return require('@spotly/types');
+      if (name === '../ui') return { Field: 'Field', Button: 'Button', Card: 'Card', Notice: 'Notice', PageFrame: 'PageFrame', LoadingState: 'LoadingState', colors: {}, errorMessage: e => e.message, pageTitle: () => null };
       throw Error(name);
     },
   });
@@ -80,4 +81,20 @@ test('mobile background polling cannot overtake an in-flight ticket read', async
   assert.equal(reads, 2);
   finish({ data: { data: null } });
   await next;
+});
+
+test('native service editor rejects invalid money and preserves zero-price services', async () => {
+  const initial = price => ['Services', { id: 'merchant', name: 'Test business' }, [{ id: 'outlet', name: 'Test outlet' }], 'outlet', [], [], false, false, '', '', null, { id: 'service', categoryId: 'category', name: 'Test service', description: '', price }, '', '', '', '', ''];
+  let writes = [];
+  const api = { patch: async (...args) => { writes.push(args); }, get: async path => ({ data: { data: path === '/merchant/me' ? { id: 'merchant' } : path.startsWith('/outlet/') ? [{ id: 'outlet' }] : [] } }) };
+  const invalid = nativeScreen('business/BusinessManagementScreen.tsx', api, initial('invalid'));
+  invalid.buttons.find(button => button.label === 'Save service').onPress();
+  await flush();
+  assert.equal(writes.length, 0);
+  assert.equal(invalid.alerts[0][0], 'Check service details');
+  const free = nativeScreen('business/BusinessManagementScreen.tsx', api, initial('0'));
+  free.buttons.find(button => button.label === 'Save service').onPress();
+  await flush();
+  assert.equal(writes[0][0], '/menu/item/service');
+  assert.equal(writes[0][1].price, 0);
 });

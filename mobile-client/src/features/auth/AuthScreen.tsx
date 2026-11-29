@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAuth } from "../../providers/AuthProvider";
 import {
@@ -13,6 +13,7 @@ import {
 } from "../ui";
 import { Eyebrow, palette } from "../experience";
 import { safeReturnTo } from "./returnTo";
+import { businessApp } from "../../lib/variant";
 
 export type AuthMode = "sign-in" | "sign-up" | "recover" | "update-password";
 
@@ -92,11 +93,11 @@ export default function AuthScreen({ mode }: { mode: AuthMode }) {
     }
   };
 
-  const title = mode === "sign-in" ? "Welcome back" : mode === "sign-up" ? "Create your account" : mode === "recover" ? "Reset your password" : "Choose a new password";
+  const title = mode === "sign-in" ? (businessApp ? "Welcome to your front desk" : "Welcome back") : mode === "sign-up" ? "Create your account" : mode === "recover" ? "Reset your password" : "Choose a new password";
   const subtitle = mode === "sign-in"
     ? "Sign in to keep your queue request moving."
     : mode === "sign-up"
-      ? "Create a Spotly account to request a place."
+      ? "Create an account to manage your Spotly workspace."
       : mode === "recover"
         ? "We’ll send a reset link if the address can receive one."
         : "Your recovery link is limited to this password update.";
@@ -105,14 +106,14 @@ export default function AuthScreen({ mode }: { mode: AuthMode }) {
     <PageFrame showNav={false}>
       <View style={styles.authIntro}>
         <View style={styles.authAccentBar} />
-        <Eyebrow>YOUR SPOTLY ACCOUNT</Eyebrow>
+        <Eyebrow inverse>{businessApp ? "SPOTLY BUSINESS ACCOUNT" : "YOUR SPOTLY ACCOUNT"}</Eyebrow>
         <Text style={styles.authHeading}>{title}</Text>
         <Text style={styles.authSubtitle}>{subtitle}</Text>
       </View>
       <Card style={styles.authCard}>
         <View style={styles.authCardHeading}>
           <Text style={styles.cardHeadingText}>{mode === "sign-in" ? "SIGN IN" : mode === "sign-up" ? "JOIN SPOTLY" : "ACCOUNT RECOVERY"}</Text>
-          <View style={styles.cardHeadingPill}><Text style={styles.cardHeadingMark}>S.</Text></View>
+          <View style={styles.cardHeadingPill}><Image source={businessApp ? require("../../../assets/spotly-business-icon.png") : require("../../../assets/spotly-app-icon.png")} style={{ width: 30, height: 30 }} /></View>
         </View>
         {mode === "sign-in" || mode === "sign-up" ? (
           <>
@@ -188,20 +189,20 @@ export default function AuthScreen({ mode }: { mode: AuthMode }) {
 }
 
 const styles = StyleSheet.create({
-  authIntro: { gap: 7, paddingHorizontal: 3, paddingTop: 12, paddingBottom: 8 },
+  authIntro: { gap: 7, padding: 20, borderRadius: 16, backgroundColor: businessApp ? "#18292C" : palette.night },
   authAccentBar: { width: 34, height: 3, borderRadius: 4, backgroundColor: palette.coral, marginBottom: 13 },
-  authHeading: { color: colors.ink, fontSize: 34, lineHeight: 41, letterSpacing: -1, fontWeight: "600", marginTop: 2 },
-  authSubtitle: { color: colors.secondary, fontSize: 13.5, lineHeight: 21, maxWidth: 340 },
+  authHeading: { fontFamily: "DM Sans",  color: palette.pearl, fontSize: 34, lineHeight: 41, letterSpacing: -1, fontWeight: "600", marginTop: 2 },
+  authSubtitle: { fontFamily: "Manrope",  color: palette.faded, fontSize: 13.5, lineHeight: 21, maxWidth: 340 },
   authCard: { gap: 17, padding: 21, borderRadius: 20, backgroundColor: colors.surface, borderColor: colors.border },
   authCardHeading: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderBottomWidth: 1, borderBottomColor: colors.border, paddingBottom: 15 },
-  cardHeadingText: { color: colors.brandStrong, fontSize: 10, letterSpacing: 1.3, fontWeight: "700" },
+  cardHeadingText: { fontFamily: "DM Sans",  color: colors.brandStrong, fontSize: 10, letterSpacing: 1.3, fontWeight: "600" },
   cardHeadingPill: { width: 34, height: 34, alignItems: "center", justifyContent: "center", borderRadius: 11, backgroundColor: colors.brandSoft },
-  cardHeadingMark: { color: colors.brandStrong, fontSize: 15, fontWeight: "700" },
+  cardHeadingMark: { fontFamily: "DM Sans",  color: colors.brandStrong, fontSize: 15, fontWeight: "600" },
   divider: { flexDirection: "row", alignItems: "center", gap: 10 },
   dividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
-  dividerText: { color: colors.secondary, fontSize: 10, fontWeight: "700", letterSpacing: .7 },
-  link: { color: colors.brandStrong, fontSize: 13, fontWeight: "700", lineHeight: 19 },
+  dividerText: { fontFamily: "Manrope",  color: colors.secondary, fontSize: 10, fontWeight: "700", letterSpacing: .7 },
+  link: { fontFamily: "Manrope",  color: colors.brandStrong, fontSize: 13, fontWeight: "700", lineHeight: 19 },
   privacyBox: { borderTopWidth: 1, borderTopColor: colors.border, gap: 6, paddingTop: 15 },
-  privacyCopy: { color: colors.brandStrong, fontSize: 10, letterSpacing: 1, fontWeight: "700" },
-  privacyDetail: { color: colors.secondary, fontSize: 11.5, lineHeight: 18 },
+  privacyCopy: { fontFamily: "Manrope",  color: colors.brandStrong, fontSize: 10, letterSpacing: 1, fontWeight: "700" },
+  privacyDetail: { fontFamily: "Manrope",  color: colors.secondary, fontSize: 11.5, lineHeight: 18 },
 });

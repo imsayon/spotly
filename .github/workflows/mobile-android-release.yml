@@ -1,245 +1,186 @@
-name: Android APK release
+name: Spotly signed dual-APK release
 
 on:
+  pull_request:
+    branches: [main]
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - mobile-client/app.config.ts
-      - .github/workflows/mobile-android-release.yml
-    tags:
-      - "mobile-v*"
+    inputs:
+      acceptance_confirmed:
+        type: boolean
+        required: true
+        default: false
+        description: "I have verified both candidate APKs on devices, both auth callbacks, queue and QR."
 
 permissions:
   contents: write
 
 concurrency:
-  group: spotly-android-release
+  group: spotly-dual-android-release
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: Build and release signed APK
+  build:
+    if: github.event_name == 'workflow_dispatch'
+    name: Build and verify both Spotly Android apps
     runs-on: ubuntu-24.04
+    env:
+      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      ANDROID_KEYSTORE_PATH: /tmp/spotly-upload.jks
+      CI: "1"
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v4
         with:
           version: 11.21.0
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: "24"
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-
-      - name: Establish exactly one versioned release
-        shell: bash
+      - uses: android-actions/setup-android@v4
+      - name: Check release credentials
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
-          version="$(sed -n 's/^  version: "\([^"]*\)".*/\1/p' mobile-client/app.config.ts)"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]] || { echo "::error::Invalid release version"; exit 1; }
-          tag="mobile-v$version"
-          if [[ "$GITHUB_REF" == refs/tags/mobile-v* && "$GITHUB_REF_NAME" != "$tag" ]]; then
-            echo "::error::Release tag and Android app version disagree."
-            exit 1
-          fi
-          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
-          echo "Building signed Spotly release $tag"
-
-      - name: Check release configuration
-        shell: bash
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
-          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
-          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-        run: |
-          for name in \
-            ANDROID_KEYSTORE_BASE64 \
-            ANDROID_KEYSTORE_PASSWORD \
-            ANDROID_KEY_ALIAS \
-            ANDROID_KEY_PASSWORD \
-            EXPO_PUBLIC_API_URL \
-            EXPO_PUBLIC_SUPABASE_URL \
-            EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY; do
-            if [[ -z "${!name}" ]]; then
-              echo "::error::$name must be configured before publishing an Android APK."
-              exit 1
-            fi
+          for name in EXPO_PUBLIC_API_URL EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            test -n "\${!name}" || { echo "::error::Missing release configuration: $name"; exit 1; }
           done
-
-      - name: Install workspace dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Verify mobile TypeScript
-        run: pnpm mobile:type-check
-
-      - name: Verify Android bundle before signing
-        env:
-          CI: "1"
-          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
-          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
-          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-        run: pnpm --filter @spotly/mobile exec expo export --platform android --output-dir ./dist-release-check
-
-      - name: Prepare Android signing key
-        shell: bash
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/spotly-upload.jks
-        run: |
           umask 077
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
           test -s "$ANDROID_KEYSTORE_PATH"
-
-      - name: Generate Android project
-        env:
-          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/spotly-upload.jks
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
-          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
-          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-          CI: "1"
-        run: pnpm --filter @spotly/mobile exec expo prebuild --clean --platform android
-
-      - name: Build signed release APK
-        working-directory: mobile-client/android
-        env:
-          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/spotly-upload.jks
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
-          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
-          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-        run: ./gradlew --no-daemon assembleRelease
-
-      - name: Verify APK signature and checksum
-        shell: bash
-        env:
-          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/spotly-upload.jks
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @spotly/types build
+      - run: pnpm --filter @spotly/mobile type-check
+      - name: Verify release version
         run: |
           set -euo pipefail
-          apk="mobile-client/android/app/build/outputs/apk/release/app-release.apk"
-          test -s "$apk"
-          apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print | sort -V | tail -n 1)"
+          grep -q 'version: "1.2.0"' mobile-client/app.config.ts
+          echo "VERSION=1.2.0" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=mobile-v1.2.0" >> "$GITHUB_ENV"
+      - name: Build, sign and verify two distinct Android applications
+        shell: bash
+        run: |
+          set -euo pipefail
+          apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print | sort -V | tail -1)"
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt -print | sort -V | tail -1)"
           test -x "$apksigner"
-          "$apksigner" verify "$apk"
-          apk_signer_cert="$("$apksigner" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1 | tr '[:upper:]' '[:lower:]' | tr -d ':')"
-          keystore_cert="$(keytool -exportcert -alias "$ANDROID_KEY_ALIAS" -keystore "$ANDROID_KEYSTORE_PATH" -storepass:env ANDROID_KEYSTORE_PASSWORD | sha256sum | cut -d' ' -f1)"
-          if [[ "$apk_signer_cert" != "$keystore_cert" ]]; then
-            echo "::error::APK is not signed with the configured Android release key."
-            exit 1
-          fi
-          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt -print | sort -V | tail -n 1)"
           test -x "$aapt"
-          package_line="$("$aapt" dump badging "$apk" | sed -n '1p')"
-          if [[ "$package_line" != *"package: name='com.pingfloyd.spotly'"* ]]; then
-            echo "::error::APK application ID is not com.pingfloyd.spotly."
-            exit 1
+          keystore_cert="$(keytool -exportcert -alias "$ANDROID_KEY_ALIAS" -keystore "$ANDROID_KEYSTORE_PATH" -storepass:env ANDROID_KEYSTORE_PASSWORD | sha256sum | cut -d' ' -f1)"
+          for variant in consumer business; do
+            export SPOTLY_APP_VARIANT="$variant" EXPO_PUBLIC_SPOTLY_VARIANT="$variant"
+            pnpm --filter @spotly/mobile exec expo export --platform android --output-dir "./dist-$variant"
+            pnpm --filter @spotly/mobile exec expo prebuild --clean --platform android
+          # GitHub-hosted runners already provide JDK 17. The optional Foojay resolver
+          # occasionally cannot be downloaded by a fresh Gradle daemon. Avoid this
+          # resolver while retaining the explicitly configured JDK toolchain.
+          foojay="$(find node_modules/.pnpm -path '*/@react-native/gradle-plugin/settings.gradle.kts' -print -quit)"
+          if [ -n "$foojay" ]; then
+            sed -i '/org.gradle.toolchains.foojay-resolver-convention/d' "$foojay"
+            echo "Using preinstalled JDK 17, without optional Foojay toolchain resolver"
           fi
-          apk_version="$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<< "$package_line")"
-          expected_version="${RELEASE_TAG#mobile-v}"
-          if [[ "$apk_version" != "$expected_version" ]]; then
-            echo "::error::APK version does not match release tag $RELEASE_TAG."
-            exit 1
-          fi
-          cp "$apk" "Spotly-${RELEASE_TAG}.apk"
-          sha256sum "Spotly-${RELEASE_TAG}.apk" > "Spotly-${RELEASE_TAG}.apk.sha256"
-
-      - name: Verify in-place upgrade compatibility
+            (cd mobile-client/android && ./gradlew --no-daemon assembleRelease)
+            apk="mobile-client/android/app/build/outputs/apk/release/app-release.apk"
+            test -s "$apk"
+            "$apksigner" verify "$apk"
+            certificate="$("$apksigner" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+            [[ "$certificate" == "$keystore_cert" ]] || { echo "::error::Wrong signing certificate for $variant"; exit 1; }
+            package_line="$("$aapt" dump badging "$apk" | head -1)"
+            if [[ "$variant" == business ]]; then
+              expected="com.pingfloyd.spotly.business"
+              filename="Spotly-Business.apk"
+            else
+              expected="com.pingfloyd.spotly"
+              filename="Spotly.apk"
+            fi
+            [[ "$package_line" == *"name='$expected'"* ]] || { echo "::error::Wrong package: $package_line"; exit 1; }
+            [[ "$package_line" == *"versionName='1.2.0'"* ]] || { echo "::error::Wrong version: $package_line"; exit 1; }
+            cp "$apk" "$filename"
+            sha256sum "$filename" > "$filename.sha256"
+            echo "Verified $filename ($expected)"
+          done
+          test -s Spotly.apk && test -s Spotly-Business.apk
+          sha256sum -c Spotly.apk.sha256
+          sha256sum -c Spotly-Business.apk.sha256
+      - name: Verify consumer in-place upgrade signing and version
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          previous_tag="$(gh release list --limit 100 --json tagName --jq '[.[] | select(.tagName | startswith("mobile-v"))][0].tagName // ""')"
-          if [[ -z "$previous_tag" || "$previous_tag" == "$RELEASE_TAG" ]]; then
-            echo "No earlier Android release to compare."
-          else
-            mkdir -p previous-apk
-            gh release download "$previous_tag" --pattern "*.apk" --dir previous-apk
-            old_apk="$(find previous-apk -type f -name '*.apk' -print -quit)"
-            new_apk="Spotly-$RELEASE_TAG.apk"
-            test -s "$old_apk"
-            apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print | sort -V | tail -n 1)"
-            aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt -print | sort -V | tail -n 1)"
-            old_cert="$("$apksigner" verify --print-certs "$old_apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n1 | tr '[:upper:]' '[:lower:]' | tr -d ':')"
-            new_cert="$("$apksigner" verify --print-certs "$new_apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n1 | tr '[:upper:]' '[:lower:]' | tr -d ':')"
-            [[ -n "$old_cert" && "$old_cert" == "$new_cert" ]] || { echo "::error::Signing certificate changed; installed users cannot upgrade safely."; exit 1; }
-            old_badging="$("$aapt" dump badging "$old_apk" | sed -n '1p')"
-            new_badging="$("$aapt" dump badging "$new_apk" | sed -n '1p')"
-            old_code="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$old_badging")"
-            new_code="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$new_badging")"
-            [[ -n "$old_code" && -n "$new_code" && "$new_code" -gt "$old_code" ]] || { echo "::error::Android versionCode must increase over $previous_tag."; exit 1; }
-            echo "In-place upgrade signing identity and version progression verified."
+          old="$(gh release list --limit 100 --json tagName --jq '[.[] | select(.tagName | startswith("mobile-v"))][0].tagName // ""')"
+          if [[ -n "$old" && "$old" != "$RELEASE_TAG" ]]; then
+            mkdir -p old-apk
+            gh release download "$old" --pattern '*.apk' --dir old-apk
+            previous="$(find old-apk -name '*.apk' -type f -print -quit)"
+            test -s "$previous"
+            apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print | sort -V | tail -1)"
+            aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt -print | sort -V | tail -1)"
+            prevcert="$("$apksigner" verify --print-certs "$previous" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+            newcert="$("$apksigner" verify --print-certs Spotly.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+            [[ -n "$prevcert" && "$prevcert" == "$newcert" ]] || { echo "::error::Consumer APK cannot upgrade with a different signing certificate"; exit 1; }
+            oldbadging="$("$aapt" dump badging "$previous" | head -1)"
+            newbadging="$("$aapt" dump badging Spotly.apk | head -1)"
+            oldcode="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$oldbadging")"
+            newcode="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$newbadging")"
+            [[ "$newcode" -gt "$oldcode" ]] || { echo "::error::Consumer versionCode must increase"; exit 1; }
           fi
-
-      - name: Publish verified Spotly Android release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spotly-two-signed-apks-1.2.0
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            Spotly.apk
+            Spotly.apk.sha256
+            Spotly-Business.apk
+            Spotly-Business.apk.sha256
+      - name: Publish paired release only after real-device acceptance
+        if: ${{ inputs.acceptance_confirmed == true }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ env.RELEASE_TAG }}
+          tag_name: mobile-v1.2.0
           target_commitish: ${{ github.sha }}
-          name: Spotly Android ${{ env.RELEASE_TAG }}
+          name: Spotly Android v1.2.0 — Consumer + Business
+          prerelease: false
           generate_release_notes: true
-          prerelease: ${{ contains(env.RELEASE_TAG, '-rc.') }}
           files: |
-            Spotly-${{ env.RELEASE_TAG }}.apk
-            Spotly-${{ env.RELEASE_TAG }}.apk.sha256
-
-      - name: Verify published release assets before cleanup
-        shell: bash
+            Spotly.apk
+            Spotly.apk.sha256
+            Spotly-Business.apk
+            Spotly-Business.apk.sha256
+      - name: Verify published pair before retiring the previous release
+        if: ${{ inputs.acceptance_confirmed == true }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release view "$RELEASE_TAG" --json tagName,isDraft,assets \
-            | jq -e --arg tag "$RELEASE_TAG" --arg apk "Spotly-$RELEASE_TAG.apk" --arg sum "Spotly-$RELEASE_TAG.apk.sha256" \
-              '(.tagName == $tag) and (.isDraft == false) and any(.assets[]; .name == $apk) and any(.assets[]; .name == $sum)'
-          mkdir -p verified-release
-          gh release download "$RELEASE_TAG" --pattern "*.apk" --dir verified-release
-          gh release download "$RELEASE_TAG" --pattern "*.apk.sha256" --dir verified-release
-          (cd verified-release && sha256sum -c "Spotly-$RELEASE_TAG.apk.sha256")
-          echo "Published APK and its uploaded checksum agree."
-
-      - name: Retire superseded Spotly Android releases
-        if: ${{ !contains(env.RELEASE_TAG, '-rc.') }}
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          while IFS= read -r old; do
-            [[ -n "$old" && "$old" != "$RELEASE_TAG" ]] || continue
-            echo "Retiring superseded Android release: $old"
-            gh release delete "$old" --yes --cleanup-tag
-          done < <(gh release list --limit 100 --json tagName --jq '.[].tagName' | grep '^mobile-v' || true)
-          remaining="$(gh release list --limit 100 --json tagName --jq '[.[].tagName | select(startswith("mobile-v"))] | length')"
-          [[ "$remaining" == 1 ]] || { echo "::error::Expected exactly one Spotly Android release after cleanup."; exit 1; }
-          gh release view "$RELEASE_TAG" --json tagName --jq .tagName
-
-      - name: Remove temporary signing key
+          gh release view "$RELEASE_TAG" --json isDraft,assets | jq -e '
+            (.isDraft == false)
+            and ([.assets[].name] | index("Spotly.apk") != null)
+            and ([.assets[].name] | index("Spotly-Business.apk") != null)
+            and ([.assets[].name] | index("Spotly.apk.sha256") != null)
+            and ([.assets[].name] | index("Spotly-Business.apk.sha256") != null)'
+          mkdir -p verified
+          gh release download "$RELEASE_TAG" --dir verified
+          (cd verified && sha256sum -c Spotly.apk.sha256 && sha256sum -c Spotly-Business.apk.sha256)
+          old_releases="$(gh release list --limit 100 --json tagName --jq '.[].tagName' | grep '^mobile-v' || true)"
+          while read -r tag; do
+            [[ -z "$tag" || "$tag" == "$RELEASE_TAG" ]] && continue
+            echo "Retiring previous mobile release: $tag"
+            gh release delete "$tag" --yes --cleanup-tag
+          done <<< "$old_releases"
+          count="$(gh release list --limit 100 --json tagName --jq '[.[].tagName|select(startswith("mobile-v"))]|length')"
+          test "$count" = 1
+      - name: Remove ephemeral signing key
         if: always()
-        run: rm -f "${{ runner.temp }}/spotly-upload.jks"
+        run: rm -f "$ANDROID_KEYSTORE_PATH"

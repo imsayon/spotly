@@ -11,6 +11,7 @@ import {
   type PropsWithChildren,
 } from "react";
 import api from "@/lib/api";
+import { businessApp, appScheme } from "@/lib/variant";
 import { authRedirectUrl, supabase } from "@/lib/supabase";
 
 type AuthState = {
@@ -45,7 +46,7 @@ async function ensureBackendUser() {
     await api.get("/user/me");
   } catch (error) {
     if (!axios.isAxiosError(error) || error.response?.status !== 404) throw error;
-    await api.post("/user/register");
+    await api.post("/user/register", businessApp ? {role:"MERCHANT"} : undefined);
   }
 }
 
@@ -140,11 +141,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
     const completion = (async () => {
       const parsed = new URL(url);
       if (
-        parsed.protocol !== "com.pingfloyd.spotly:" ||
+        parsed.protocol !== appScheme + ":" ||
         parsed.hostname !== "auth" ||
         parsed.pathname !== "/callback"
       ) {
-        throw new Error("Invalid Spotly authentication redirect.");
+        throw new Error("The authentication callback does not belong to this Spotly app.");
       }
       const query = parsed.searchParams;
       const fragment = new URLSearchParams(parsed.hash.replace(/^#/, ""));
