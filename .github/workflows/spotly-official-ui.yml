@@ -40,6 +40,25 @@ jobs:
           pnpm --filter @spotly/consumer build
           pnpm --filter @spotly/merchant build
 
+
+  backend:
+    name: Queue and API regression tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.21.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @spotly/types build
+      - run: pnpm --filter @spotly/database build
+      - run: pnpm --filter @spotly/server test
+
   android:
     name: Native UI type-check
     runs-on: ubuntu-24.04
