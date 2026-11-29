@@ -169,6 +169,34 @@ jobs:
           cp "$apk" "Spotly-${RELEASE_TAG}.apk"
           sha256sum "Spotly-${RELEASE_TAG}.apk" > "Spotly-${RELEASE_TAG}.apk.sha256"
 
+      - name: Verify in-place upgrade compatibility
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          previous_tag="$(gh release list --limit 100 --json tagName --jq '[.[] | select(.tagName | startswith("mobile-v"))][0].tagName // ""')"
+          if [[ -z "$previous_tag" || "$previous_tag" == "$RELEASE_TAG" ]]; then
+            echo "No earlier Android release to compare."
+          else
+            mkdir -p previous-apk
+            gh release download "$previous_tag" --pattern "*.apk" --dir previous-apk
+            old_apk="$(find previous-apk -type f -name '*.apk' -print -quit)"
+            new_apk="Spotly-$RELEASE_TAG.apk"
+            test -s "$old_apk"
+            apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print | sort -V | tail -n 1)"
+            aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt -print | sort -V | tail -n 1)"
+            old_cert="$("$apksigner" verify --print-certs "$old_apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n1 | tr '[:upper:]' '[:lower:]' | tr -d ':')"
+            new_cert="$("$apksigner" verify --print-certs "$new_apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n1 | tr '[:upper:]' '[:lower:]' | tr -d ':')"
+            [[ -n "$old_cert" && "$old_cert" == "$new_cert" ]] || { echo "::error::Signing certificate changed; installed users cannot upgrade safely."; exit 1; }
+            old_badging="$("$aapt" dump badging "$old_apk" | sed -n '1p')"
+            new_badging="$("$aapt" dump badging "$new_apk" | sed -n '1p')"
+            old_code="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$old_badging")"
+            new_code="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$new_badging")"
+            [[ -n "$old_code" && -n "$new_code" && "$new_code" -gt "$old_code" ]] || { echo "::error::Android versionCode must increase over $previous_tag."; exit 1; }
+            echo "In-place upgrade signing identity and version progression verified."
+          fi
+
       - name: Publish verified Spotly Android release
         uses: softprops/action-gh-release@v2
         with:
