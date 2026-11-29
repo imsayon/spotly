@@ -13,8 +13,8 @@ import {
   LoadingState,
   Notice,
   PageFrame,
-  pageTitle,
 } from "../ui";
+import { Eyebrow, SectionHeading, VisitProgress, palette } from "../experience";
 
 const activeStatuses = new Set<QueueStatus>(["PENDING_ACCEPTANCE", "WAITING", "CALLED"]);
 type QueueSnapshotEntry = Pick<QueueEntry, "id" | "outletId" | "status" | "tokenNumber" | "createdAt">;
@@ -167,7 +167,7 @@ export default function QueueScreen() {
 
   return (
     <PageFrame activeTab="queue" onRefresh={() => void load(true)} refreshing={refreshing}>
-      {pageTitle("Your ticket", "Follow the outlet’s confirmed queue status. Spotly does not estimate wait times.")}
+      <SectionHeading eyebrow="YOUR SPOTLY PASS" title="Your place in line." />
       {authLoading || loading ? <LoadingState label="Loading your ticket…" /> : null}
       {!authLoading && !user ? (
         <Card>
@@ -191,29 +191,48 @@ export default function QueueScreen() {
       ) : null}
       {!loading && entry ? (
         <>
-          <Card style={styles.ticketCard}>
-            <View style={styles.ticketHeading}>
-              <View style={styles.ticketCopy}>
-                <Text style={styles.kicker}>{entry.outlet?.merchant?.name || "SPOTLY QUEUE"}</Text>
-                <Text style={styles.outletName}>{entry.outlet?.name || "Selected outlet"}</Text>
-                {entry.outlet?.address ? <Text style={styles.bodyText}>{entry.outlet.address}</Text> : null}
-              </View>
-              <View style={styles.tokenBadge}>
-                <Text style={styles.tokenLabel}>TOKEN</Text>
-                <Text style={styles.tokenNumber}>{entry.tokenNumber}</Text>
-              </View>
+          <View style={styles.ticketCard} accessibilityLabel="Your active Spotly ticket">
+            <View style={styles.ticketHead}>
+              <Eyebrow inverse>SPOTLY / DIGITAL PASS</Eyebrow>
+              <Text style={styles.ticketSerial}>#{String(entry.tokenNumber).padStart(3, "0")}</Text>
             </View>
-            <View style={[styles.statusCard, statusStyle(entry.status)]}>
-              <Text style={styles.statusHeadline}>{headline}</Text>
-              <Text style={styles.statusExplanation}>{explanation}</Text>
+            <View style={styles.ticketVenue}>
+              <Text style={styles.venueMerchant}>{entry.outlet?.merchant?.name || "SPOTLY QUEUE"}</Text>
+              <Text style={styles.venueName}>{entry.outlet?.name || "Selected outlet"}</Text>
+              {entry.outlet?.address ? <Text style={styles.venueAddress}>{entry.outlet.address}</Text> : null}
             </View>
-            {entry.status === "WAITING" && ahead !== null ? (
-              <Text style={styles.bodyText}>{ahead === 0 ? "No one is ahead of you in the waiting line." : `${ahead} ${ahead === 1 ? "person is" : "people are"} ahead in the waiting line.`}</Text>
-            ) : null}
-            {stale && isActive ? <Notice>{error ? "Showing your last confirmed ticket. Refresh to check its latest status." : "Ticket status was checked, but the outlet’s waiting line could not be refreshed. Pull down to retry."}</Notice> : null}
-            {lastUpdated ? <Text style={styles.updatedAt}>Updated {new Date(lastUpdated).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</Text> : null}
-            {isActive ? <Button label="Cancel request" tone="danger" onPress={cancelRequest} loading={canceling} /> : null}
-          </Card>
+            <View style={styles.tokenPanel}>
+              <Text style={styles.tokenEyebrow}>{entry.status === "PENDING_ACCEPTANCE" ? "WAITING FOR ACCEPTANCE" : "YOUR CONFIRMED TICKET"}</Text>
+              <Text style={styles.tokenBig} adjustsFontSizeToFit numberOfLines={1}>{entry.status === "PENDING_ACCEPTANCE" ? "—" : String(entry.tokenNumber).padStart(3, "0")}</Text>
+              <View style={styles.ticketPerforation} />
+            </View>
+            <View style={styles.ticketStatus}>
+              <Text style={styles.statusCaption}>CURRENT STATE / {entry.status.replace("_", " ")}</Text>
+              <Text style={styles.ticketHeadline}>{headline}</Text>
+              <Text style={styles.ticketExplanation}>{explanation}</Text>
+            </View>
+            <VisitProgress status={entry.status} />
+            <View style={styles.ticketFinePrint}>
+              <Text style={styles.finePrintText}>{entry.status === "PENDING_ACCEPTANCE" ? "A request is not a confirmed place until the business accepts it." : "Follow the confirmed state here. No exact wait time is promised."}</Text>
+              {lastUpdated ? <Text style={styles.finePrintTime}>Checked {new Date(lastUpdated).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</Text> : null}
+            </View>
+          </View>
+          {entry.status === "WAITING" && ahead !== null ? (
+            <Card style={styles.positivePanel}>
+              <Text style={styles.queueInsightLabel}>YOUR POSITION</Text>
+              <Text style={styles.queueInsightValue}>{ahead === 0 ? "You're next." : `${ahead} ${ahead === 1 ? "person" : "people"} ahead.`}</Text>
+              <Text style={styles.queueInsightBody}>This count reflects the latest confirmed order returned by the outlet.</Text>
+            </Card>
+          ) : null}
+          {stale && isActive ? (
+            <Notice>We could not refresh the outlet’s waiting line. This ticket may not reflect the latest status. Pull down to retry.</Notice>
+          ) : null}
+          {isActive ? (
+            <View style={styles.cancelRow}>
+              <Text style={styles.cancelHint}>Plans changed? You can leave this request.</Text>
+              <Button label="Leave queue" tone="danger" onPress={cancelRequest} loading={canceling} />
+            </View>
+          ) : null}
           {entry.status === "CALLED" && !error ? <VerificationQr key={entry.id} entryId={entry.id} /> : null}
           <Button label="Discover more places" tone="secondary" onPress={() => router.replace("/discover")} />
         </>
@@ -223,22 +242,30 @@ export default function QueueScreen() {
 }
 
 const styles = StyleSheet.create({
-  ticketCard: { padding: 20, gap: 17, borderRadius: 20 },
-  ticketHeading: { flexDirection: "row", justifyContent: "space-between", gap: 12, alignItems: "flex-start" },
-  ticketCopy: { flex: 1, gap: 5 },
-  kicker: { color: colors.brandStrong, fontSize: 10, letterSpacing: 1.2, fontWeight: "800" },
-  outletName: { color: colors.ink, fontSize: 19, fontWeight: "700" },
-  bodyText: { color: colors.secondary, fontSize: 13, lineHeight: 19 },
-  tokenBadge: { width: 96, minHeight: 92, borderRadius: 15, borderColor: colors.border, borderWidth: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.brandSoft },
-  tokenLabel: { color: colors.brandStrong, fontSize: 9, letterSpacing: 1, fontWeight: "800" },
-  tokenNumber: { color: colors.brandStrong, fontSize: 35, lineHeight: 40, fontWeight: "700", letterSpacing: -0.9 },
-  statusCard: { borderRadius: 15, padding: 18, gap: 7 },
-  statusPositive: { backgroundColor: colors.successSoft },
-  statusTerminal: { backgroundColor: colors.raised },
-  statusPending: { backgroundColor: colors.warningSoft },
-  statusWaiting: { backgroundColor: colors.brandSoft },
-  statusHeadline: { color: colors.ink, fontSize: 22, lineHeight: 29, fontWeight: "600" },
-  statusExplanation: { color: colors.secondary, fontSize: 13, lineHeight: 19 },
-  updatedAt: { color: colors.secondary, fontSize: 11 },
-  cardTitle: { color: colors.ink, fontSize: 18, fontWeight: "800" },
+  cardTitle: { color: colors.ink, fontSize: 20, lineHeight: 27, fontWeight: "700" },
+  bodyText: { color: colors.secondary, fontSize: 12.5, lineHeight: 20 },
+  ticketCard: { gap: 18, borderRadius: 23, paddingHorizontal: 22, paddingVertical: 23, overflow: "hidden", backgroundColor: palette.night, borderColor: palette.nightLine, borderWidth: 1 },
+  ticketHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  ticketSerial: { color: palette.faded, fontWeight: "700", fontSize: 10, letterSpacing: 1.1 },
+  ticketVenue: { gap: 5, marginTop: 5 },
+  venueMerchant: { color: palette.faded, fontSize: 10, letterSpacing: 1.15, fontWeight: "700" },
+  venueName: { color: palette.pearl, fontSize: 20, fontWeight: "700", lineHeight: 26, letterSpacing: -0.4 },
+  venueAddress: { color: palette.faded, fontSize: 12.5, lineHeight: 19 },
+  tokenPanel: { marginTop: 6, paddingVertical: 24, backgroundColor: "#46313F", borderRadius: 17, gap: 11, alignItems: "center", position: "relative" },
+  tokenEyebrow: { color: "#EDC9D6", fontSize: 10, letterSpacing: 1.3, fontWeight: "700" },
+  tokenBig: { color: palette.pearl, fontSize: 83, fontWeight: "700", lineHeight: 91, letterSpacing: -4.1, fontVariant: ["tabular-nums"] },
+  ticketPerforation: { position: "absolute", left: 20, right: 20, bottom: 15, borderBottomWidth: 1, borderBottomColor: "#886D81", borderStyle: "dashed" },
+  ticketStatus: { borderTopWidth: 1, borderTopColor: palette.nightLine, paddingTop: 22, gap: 9 },
+  statusCaption: { color: palette.coral, fontSize: 9.5, letterSpacing: 1.1, fontWeight: "700" },
+  ticketHeadline: { color: palette.pearl, fontSize: 25, lineHeight: 32, fontWeight: "600", letterSpacing: -0.45 },
+  ticketExplanation: { color: palette.faded, fontSize: 13, lineHeight: 21 },
+  ticketFinePrint: { borderTopWidth: 1, borderTopColor: palette.nightLine, paddingTop: 16, gap: 5 },
+  finePrintText: { color: palette.faded, fontSize: 11, lineHeight: 17 },
+  finePrintTime: { color: "#A992A0", fontSize: 10, marginTop: 3 },
+  positivePanel: { padding: 19, backgroundColor: colors.successSoft, borderColor: "#C7DECF", gap: 6 },
+  queueInsightLabel: { color: colors.success, fontSize: 10, fontWeight: "700", letterSpacing: 1.1 },
+  queueInsightValue: { color: "#224B3C", fontSize: 25, fontWeight: "600", letterSpacing: -0.5, lineHeight: 31 },
+  queueInsightBody: { color: "#527460", fontSize: 12, lineHeight: 18 },
+  cancelRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", paddingHorizontal: 1 },
+  cancelHint: { color: colors.secondary, fontSize: 11, lineHeight: 16, flexShrink: 1 },
 });
