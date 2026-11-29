@@ -1,0 +1,35 @@
+name: Reconcile Spotly lockfile on redesign branch
+on:
+  push:
+    branches: [codex/spotly-full-fidelity-dual-android]
+    paths:
+      - .github/workflows/reconcile-spotly-lockfile.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  lockfile:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: codex/spotly-full-fidelity-dual-android
+          persist-credentials: true
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.21.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Update lockfile for Next 16.4.6 and Expo Camera
+        run: pnpm install --lockfile-only --no-frozen-lockfile
+      - name: Persist lockfile and verify frozen installation
+        run: |
+          git config user.name "spotly-ci"
+          git config user.email "actions@users.noreply.github.com"
+          git add pnpm-lock.yaml
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(deps): lock Next 16.4.6 and expo-camera 57.0.6"
+            git push origin HEAD:codex/spotly-full-fidelity-dual-android
+          fi
+          pnpm install --frozen-lockfile
