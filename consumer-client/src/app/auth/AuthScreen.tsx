@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import "./auth-official.css";
 import { env } from "@/lib/env";
 import { useRouter } from "next/navigation";
 import { animeReveal, BrandMark, Ic } from "@spotly/ui";
@@ -405,28 +406,36 @@ function AuthFrame({
     };
   }, []);
   return (
-    <main ref={frameRef} className="auth-page">
-      <div className="auth-page-brand">
-        <span className="consumer-redesign-mark">
-          <BrandMark />
-        </span>
-        <span>spotly.</span>
+    <main ref={frameRef} className="auth-page spotly-auth-official">
+      <div className="ao-shell">
+        <aside className="ao-story" aria-label="Spotly identity">
+          <div className="ao-story-head"><span className="ao-monogram"><BrandMark /></span><strong>spotly<span>.</span></strong></div>
+          <div className="ao-story-content">
+            <div className="ao-eyebrow">THE EVERYDAY EXPERIENCE</div>
+            <h2>Make room for your day.</h2>
+            <p>Good places, better timing.</p>
+            <div className="ao-story-illustration" aria-hidden="true">
+              <div className="ao-illust-line"><span>01</span><i/><span>02</span><i/><span>03</span></div>
+              <div className="ao-illust-ticket"><small>SPOTLY / THE NEXT STEP</small><strong>A better way to arrive.</strong><span>Discover · Request · Visit</span></div>
+            </div>
+          </div>
+          <div className="ao-story-foot">THE CONSUMER SIDE <span>ONE CLEAR VISIT AT A TIME.</span></div>
+        </aside>
+        <div className="ao-form-side">
+          <div className="auth-page-brand"><span className="consumer-redesign-mark"><BrandMark /></span><span>spotly.</span></div>
+          <section className="consumer-card auth-page-card">
+            <div className="consumer-kicker">Your personal account</div>
+            <h1>{title}</h1>
+            <p>{subtitle}</p>
+            {children}
+          </section>
+          <div className="ao-auth-other">
+            <Link className="spotly-auth-switch" href={env.NEXT_PUBLIC_MERCHANT_URL}>For businesses <Ic.Arrow size={14} /></Link>
+            <Link className="auth-page-back" href="/">Return to Spotly</Link>
+          </div>
+          <div className="ao-trust-note"><span>SECURE SIGN IN</span><p>We only ask for information needed to manage your visits.</p></div>
+        </div>
       </div>
-      <section className="consumer-card auth-page-card">
-        <div className="consumer-kicker">Consumer account</div>
-        <h1 className="consumer-editorial">{title}</h1>
-        <p>{subtitle}</p>
-        {children}
-      </section>
-      <div className="spotly-auth-context" aria-label="How this Spotly experience works">
-        <span>YOUR SPOTLY EXPERIENCE</span>
-        <strong>Find a place · Request a spot · Follow your turn</strong>
-        <p>A request becomes a confirmed place only after the business accepts it.</p>
-      </div>
-      <Link className="spotly-auth-switch" href={env.NEXT_PUBLIC_MERCHANT_URL}>For businesses <Ic.Arrow size={14} /></Link>
-      <Link className="auth-page-back" href="/">
-        Return to Spotly
-      </Link>
     </main>
   );
 }
