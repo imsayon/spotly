@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
   heroDescription: { color: palette.faded, fontSize: 13.5, lineHeight: 21, maxWidth: 330, marginTop: 12 },
   sectionHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", gap: 16, marginTop: 13, marginBottom: 0 },
   sectionCopy: { flex: 1, gap: 5 },
-  sectionTitle: { color: colors.ink, fontSize: 23, lineHeight: 29, letterSpacing: -0.55, fontWeight: "650" },
+  sectionTitle: { color: colors.ink, fontSize: 23, lineHeight: 29, letterSpacing: -0.55, fontWeight: "600" },
   statusPill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 7, minHeight: 29, paddingHorizontal: 11, borderRadius: 99 },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
   statusText: { fontSize: 11, fontWeight: "700", lineHeight: 16 },
