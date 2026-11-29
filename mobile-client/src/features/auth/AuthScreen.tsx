@@ -13,6 +13,7 @@ import {
 } from "../ui";
 import { Eyebrow, palette } from "../experience";
 import { safeReturnTo } from "./returnTo";
+import { businessApp } from "../../lib/variant";
 
 export type AuthMode = "sign-in" | "sign-up" | "recover" | "update-password";
 
@@ -92,11 +93,11 @@ export default function AuthScreen({ mode }: { mode: AuthMode }) {
     }
   };
 
-  const title = mode === "sign-in" ? "Welcome back" : mode === "sign-up" ? "Create your account" : mode === "recover" ? "Reset your password" : "Choose a new password";
+  const title = mode === "sign-in" ? (businessApp ? "Welcome to your front desk" : "Welcome back") : mode === "sign-up" ? "Create your account" : mode === "recover" ? "Reset your password" : "Choose a new password";
   const subtitle = mode === "sign-in"
     ? "Sign in to keep your queue request moving."
     : mode === "sign-up"
-      ? "Create a Spotly account to request a place."
+      ? "Create an account to manage your Spotly workspace."
       : mode === "recover"
         ? "We’ll send a reset link if the address can receive one."
         : "Your recovery link is limited to this password update.";
@@ -105,7 +106,7 @@ export default function AuthScreen({ mode }: { mode: AuthMode }) {
     <PageFrame showNav={false}>
       <View style={styles.authIntro}>
         <View style={styles.authAccentBar} />
-        <Eyebrow>YOUR SPOTLY ACCOUNT</Eyebrow>
+        <Eyebrow>{businessApp ? "SPOTLY BUSINESS ACCOUNT" : "YOUR SPOTLY ACCOUNT"}</Eyebrow>
         <Text style={styles.authHeading}>{title}</Text>
         <Text style={styles.authSubtitle}>{subtitle}</Text>
       </View>
