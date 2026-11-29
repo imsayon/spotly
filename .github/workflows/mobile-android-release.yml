@@ -1,6 +1,8 @@
 name: Spotly signed dual-APK release
 
 on:
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       acceptance_confirmed:
@@ -18,6 +20,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch'
     name: Build and verify both Spotly Android apps
     runs-on: ubuntu-24.04
     env:
