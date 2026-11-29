@@ -23,12 +23,13 @@ function screen(post) {
       if (name === 'react') return {
         useState(initial) { const i = cursor++; if (!(i in state)) state[i] = typeof initial === 'function' ? initial() : initial; return [state[i], value => { state[i] = typeof value === 'function' ? value(state[i]) : value; }]; },
         useRef(initial) { const i = cursor++; return state[i] ??= { current: initial }; },
-        useCallback: fn => fn, useEffect: fn => { effect = fn; },
+        useCallback: fn => fn, useMemo: fn => fn(), useEffect: fn => { effect = fn; },
       };
       if (name === 'expo-router') return { useFocusEffect: fn => { focusCleanup = fn(); } };
       if (name === 'react-native') return { Text: 'Text', View: 'View', StyleSheet: { create: x => x }, useWindowDimensions: () => ({ width: 360 }) };
       if (name === 'qrcode') return { default: QRCode };
       if (name.endsWith('/api')) return { default: { post } };
+      if (name === '../experience') return { Eyebrow: 'Eyebrow', SectionHeading: 'SectionHeading', StatusPill: 'StatusPill', VisitProgress: 'VisitProgress', palette: { night: '#251A23', nightLine: '#68505F', coral: '#F3AFA7', pearl: '#FFF8F4', faded: '#D6C0CA', nightElevated: '#382934' } };
       if (name === '../ui') return { Button: 'Button', Card: 'Card', Notice: 'Notice', colors: {}, errorMessage: error => error.message };
       throw Error(name);
     },
