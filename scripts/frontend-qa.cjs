@@ -116,6 +116,29 @@ const suites = [
     await signIn.goto('http://localhost:4102/dashboard/outlets/detail?id=o1');
     await signIn.waitForURL('**/auth/sign-in?returnTo=*');
     assert.equal(new URL(signIn.url()).searchParams.get('returnTo'), '/dashboard/outlets/detail?id=o1');
+    for (const [role, port] of [['consumer', 4100], ['merchant', 4102]]) {
+      for (const width of [390, 768, 1440]) {
+        await signIn.setViewportSize({ width, height: 1000 });
+        for (const path of ['/', '/auth/sign-in', '/auth/sign-up', '/auth/reset', '/auth/verify', '/auth/update-password']) {
+          await signIn.goto(`http://localhost:${port}${path}`);
+          await signIn.locator('h1').first().waitFor();
+          await signIn.evaluate(() => document.fonts.ready);
+          const overflow = await signIn.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+          results.push({ role, path, width, overflow, mode: 'anonymous' });
+          assert.equal(overflow, false, `${role} ${path} at ${width}px`);
+          await signIn.screenshot({ path: `/tmp/spotly-ui-qa/public-${role}-${path.replace(/\W+/g, '-')}-${width}.png`, fullPage: true });
+        }
+      }
+      await signIn.emulateMedia({ reducedMotion: 'reduce' });
+      await signIn.goto(`http://localhost:${port}/`);
+      const reveal = role === 'consumer' ? '[data-gf-reveal]' : '[data-mf-reveal]';
+      assert.equal(await signIn.locator(reveal).first().evaluate(el => getComputedStyle(el).opacity), '1');
+      if (role === 'consumer') {
+        await signIn.getByRole('button', { name: 'Send sample request', exact: false }).click();
+        await signIn.getByRole('tab', { name: 'Verify', exact: true }).click();
+        await signIn.getByText('Illustration only. This is not a valid QR code.', { exact: true }).waitFor();
+      }
+    }
     await anonymous.close();
   } finally {
     fs.writeFileSync('/tmp/spotly-ui-qa/final-render-results.json', JSON.stringify(results, null, 2));
