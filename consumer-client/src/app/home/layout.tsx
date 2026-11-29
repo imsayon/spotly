@@ -11,7 +11,7 @@ const NAV=[
  {href:"/home",label:"Discover",icon:Ic.Search},
  {href:"/home/queue",label:"Your pass",icon:Ic.Clock},
  {href:"/home/favorites",label:"Saved places",icon:Ic.Heart},
- {href:"/home/history",label:"Past visits",icon:Ic.Activity},
+ {href:"/home/explore",label:"Explore more",icon:Ic.Map},
  {href:"/home/profile",label:"Account",icon:Ic.User},
 ] as const;
 export default function ConsumerLayout({children}:{children:ReactNode}){
