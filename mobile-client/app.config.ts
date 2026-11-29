@@ -20,6 +20,7 @@ const config: ExpoConfig = {
   extra: { spotlyVariant: business ? "business" : "consumer" },
   plugins: [
     "expo-router",
+    ["expo-camera", { cameraPermission: "Allow Spotly Business to scan your customers' one-time queue QR codes.", barcodeScannerEnabled: true, recordAudioAndroid: false }],
     [
       "expo-location",
       {
