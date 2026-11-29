@@ -42,7 +42,8 @@ jobs:
       - name: Check distinct app identity
         run: |
           cd mobile-client
-          node -e "const {getConfig}=require('@expo/config'); const c=getConfig(process.cwd()).exp; const variant=process.env.SPOTLY_APP_VARIANT; if(c.name !== (variant==='business'?'Spotly Business':'Spotly')) process.exit(1); if(c.android.package !== (variant==='business'?'com.pingfloyd.spotly.business':'com.pingfloyd.spotly')) process.exit(1); console.log(c.name,c.android.package);"
+          pnpm exec expo config --json > /tmp/spotly-variant-config.json
+          node -e "const c=require('/tmp/spotly-variant-config.json'); const v=process.env.SPOTLY_APP_VARIANT; const name=v==='business'?'Spotly Business':'Spotly';const id=v==='business'?'com.pingfloyd.spotly.business':'com.pingfloyd.spotly';if(c.name!==name||c.android.package!==id){console.error(c.name,c.android.package,name,id);process.exit(1)}console.log(c.name,c.android.package)"
 
       - name: Confirm production signing setup
         env:
