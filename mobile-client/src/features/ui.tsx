@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Linking,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -59,66 +60,96 @@ export function PageFrame({
   const router = useRouter();
   const { user, signOut, identityError, loading, retryIdentity } = useAuth();
 
-  const handleSignOut = () => {
-    Alert.alert("Sign out?", "You can sign back in at any time.", [
-      { text: "Stay", style: "cancel" },
+  const signOutConfirmed = () => {
+    Alert.alert("Sign out of Spotly?", "Your active ticket will remain linked to this account.", [
+      { text: "Stay signed in", style: "cancel" },
       {
         text: "Sign out",
         style: "destructive",
-        onPress: () => {
-          void signOut().then(() => router.replace("/")).catch(() => {
-            Alert.alert("Could not sign out", "Check your connection and try again.");
-          });
-        },
+        onPress: () => void signOut().then(() => router.replace("/")).catch(() => {
+          Alert.alert("Could not sign out", "Check your connection and try again.");
+        }),
       },
     ]);
+  };
+
+  const openBusiness = () => {
+    const url = process.env.EXPO_PUBLIC_MERCHANT_URL ?? "https://spotly-merchant-ob90.onrender.com";
+    void Linking.openURL(url).catch(() => Alert.alert("Business portal unavailable", "Please try again when your connection is restored."));
   };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
       <View style={styles.header}>
-        <Pressable style={styles.brandLockup} onPress={() => router.replace("/")} accessibilityRole="button" accessibilityLabel="Spotly home">
+        <Pressable
+          style={styles.brandLockup}
+          onPress={() => router.replace("/")}
+          accessibilityRole="button"
+          accessibilityLabel="Spotly home"
+          hitSlop={8}
+        >
           <Image source={require("../../assets/spotly-app-icon.png")} style={styles.brandMark} resizeMode="contain" />
-          <Text style={styles.brandName}>spotly.</Text>
+          <View style={styles.brandCopy}>
+            <Text style={styles.brandName}>spotly.</Text>
+            <Text style={styles.brandCaption}>PLACES · PEOPLE · YOUR TIME</Text>
+          </View>
         </Pressable>
-        {user ? (
-          <Pressable onPress={handleSignOut} hitSlop={8} accessibilityRole="button">
-            <Text style={styles.headerAction}>Sign out</Text>
-          </Pressable>
-        ) : (
-          <Pressable onPress={() => router.push({ pathname: "/sign-in", params: { returnTo: "/discover" } })} hitSlop={8} accessibilityRole="button">
-            <Text style={styles.headerAction}>Sign in</Text>
-          </Pressable>
-        )}
+        <Pressable
+          style={({ pressed }) => [styles.accountAction, pressed && styles.navPressed]}
+          onPress={user ? signOutConfirmed : () => router.push({ pathname: "/sign-in", params: { returnTo: activeTab === "queue" ? "/queue" : "/discover" } })}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={user ? "Account menu: sign out" : "Sign in to Spotly"}
+        >
+          <Text style={styles.accountActionLabel}>{user ? "ACCOUNT" : "SIGN IN"}</Text>
+          <View style={styles.accountCircle}>
+            <Text style={styles.accountGlyph}>{user ? (user.email?.charAt(0).toUpperCase() || "S") : "→"}</Text>
+          </View>
+        </Pressable>
       </View>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
-        refreshControl={onRefresh ? (
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />
-        ) : undefined}
+        keyboardDismissMode="on-drag"
+        showsVerticalScrollIndicator={false}
+        refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} /> : undefined}
       >
         {identityError ? <Card><Notice tone="error">{identityError}</Notice><Button label="Reconnect account" onPress={retryIdentity} loading={loading} /></Card> : null}
         {children}
+        <View style={styles.canvasFooter}>
+          <View style={styles.canvasFooterRule} />
+          <Text style={styles.canvasFooterText}>SPOTLY · ONE VISIT AT A TIME</Text>
+        </View>
       </ScrollView>
       {showNav ? (
-        <View style={styles.bottomNav}>
+        <View style={styles.bottomNav} accessibilityRole="tablist">
           <Pressable
-            style={[styles.navItem, activeTab === "discover" && styles.navItemActive]}
+            style={({ pressed }) => [styles.navItem, activeTab === "discover" && styles.navItemActive, pressed && styles.navPressed]}
             onPress={() => router.replace("/discover")}
-            accessibilityRole="button"
+            accessibilityRole="tab"
             accessibilityState={{ selected: activeTab === "discover" }}
           >
+            <Text style={[styles.navIcon, activeTab === "discover" && styles.navIconActive]}>⌕</Text>
             <Text style={[styles.navLabel, activeTab === "discover" && styles.navLabelActive]}>Discover</Text>
           </Pressable>
           <Pressable
-            style={[styles.navItem, activeTab === "queue" && styles.navItemActive]}
+            style={({ pressed }) => [styles.navItem, activeTab === "queue" && styles.navItemActive, pressed && styles.navPressed]}
             onPress={() => router.replace("/queue")}
-            accessibilityRole="button"
+            accessibilityRole="tab"
             accessibilityState={{ selected: activeTab === "queue" }}
           >
+            <Text style={[styles.navIcon, activeTab === "queue" && styles.navIconActive]}>◷</Text>
             <Text style={[styles.navLabel, activeTab === "queue" && styles.navLabelActive]}>Your ticket</Text>
+          </Pressable>
+          <Pressable
+            style={({ pressed }) => [styles.navItem, pressed && styles.navPressed]}
+            onPress={openBusiness}
+            accessibilityRole="link"
+            accessibilityHint="Opens Spotly for businesses in a browser"
+          >
+            <Text style={styles.navIcon}>↗</Text>
+            <Text style={styles.navLabel}>Business</Text>
           </Pressable>
         </View>
       ) : null}
@@ -213,18 +244,29 @@ export function pageTitle(title: string, subtitle: string) {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.page },
-  header: { minHeight: 60, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.page },
+  header: { minHeight: 74, paddingHorizontal: 19, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.surface },
   brandLockup: { flexDirection: "row", alignItems: "center", gap: 10 },
   brandMark: { width: 34, height: 34, borderRadius: 11, overflow: "hidden", backgroundColor: colors.brand },
-  brandName: { color: colors.ink, fontSize: 18, fontWeight: "700", letterSpacing: -0.4 },
-  headerAction: { color: colors.brandStrong, fontWeight: "700", fontSize: 14 },
+  brandName: { color: colors.ink, fontSize: 19, lineHeight: 23, fontWeight: "700", letterSpacing: -0.8 },
+  brandCopy: { gap: 1 },
+  brandCaption: { color: colors.subtle, fontSize: 8, lineHeight: 11, fontWeight: "700", letterSpacing: 0.5 },
+  accountAction: { minHeight: 42, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 6 },
+  accountActionLabel: { color: colors.secondary, fontSize: 10, letterSpacing: 0.7, fontWeight: "700" },
+  accountCircle: { width: 33, height: 33, borderRadius: 12, backgroundColor: colors.brandSoft, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border },
+  accountGlyph: { color: colors.brandStrong, fontSize: 15, fontWeight: "700" },
   scroll: { flex: 1 },
-  content: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingTop: 24, paddingBottom: 34, gap: 18 },
-  bottomNav: { minHeight: 62, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8, flexDirection: "row", gap: 10, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface },
-  navItem: { flex: 1, alignItems: "center", justifyContent: "center", borderRadius: 12 },
+  content: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 18, paddingTop: 22, paddingBottom: 28, gap: 19 },
+  bottomNav: { minHeight: 76, paddingHorizontal: 15, paddingTop: 9, paddingBottom: 7, flexDirection: "row", gap: 8, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface },
+  navItem: { flex: 1, alignItems: "center", justifyContent: "center", gap: 2, borderRadius: 12 },
   navItemActive: { backgroundColor: colors.brandSoft },
-  navLabel: { color: colors.secondary, fontWeight: "700", fontSize: 13 },
+  navLabel: { color: colors.secondary, fontWeight: "700", fontSize: 11 },
   navLabelActive: { color: colors.brandStrong },
+  navIcon: { color: colors.secondary, fontSize: 23, lineHeight: 28 },
+  navIconActive: { color: colors.brandStrong },
+  navPressed: { opacity: 0.65 },
+  canvasFooter: { gap: 13, marginTop: 18 },
+  canvasFooterRule: { height: 1, backgroundColor: colors.border },
+  canvasFooterText: { color: colors.subtle, fontSize: 9, fontWeight: "700", letterSpacing: 1.1 },
   button: { minHeight: 48, paddingHorizontal: 18, borderRadius: 14, alignItems: "center", justifyContent: "center", alignSelf: "flex-start" },
   buttonPrimary: { backgroundColor: colors.brand },
   buttonSecondary: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
