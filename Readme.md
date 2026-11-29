@@ -543,21 +543,31 @@ Potential future extensions include:
 * Advanced review and reputation systems
 * Business performance dashboards
 * Enterprise multi-location management
-* Native mobile applications
+* Native merchant operations beyond the existing consumer Android app
+
+---
+
+## Android release
+
+The Android consumer application lives in `mobile-client/`. The canonical installation page is [the latest verified GitHub release](https://github.com/imsayon/spotly/releases/latest). Install only a release containing the APK and SHA-256 checksum; verify the downloaded file against its checksum. The Android package is `com.pingfloyd.spotly`.
+
+Release automation checks the native bundle, signature, package identity, version progression, in-place upgrade signing compatibility, and downloaded checksum before retiring older Android releases. These checks do **not** replace live customer and merchant testing of sign-in, queue transitions, QR redemption, and reconnect behavior.
+
+See [Android release instructions](.github/ANDROID_RELEASE.md) for signing and verification. The merchant experience remains a separate web application; the Android app links to the merchant landing page rather than claiming a native merchant dashboard.
 
 ---
 
 ## Project
 
-Spotly is a private project developed as a complete digital queue management and place discovery platform.
+Spotly is a digital queue management and place discovery platform with separate consumer and merchant web clients, a shared API, and a native Android consumer application.
 
-The repository contains the consumer application, merchant application, backend API, shared packages, database configuration, and deployment configuration.
+The repository contains the consumer and merchant web clients, Expo Android source, backend API, shared packages, database configuration, and deployment configuration.
 
 ---
 
 <div align="center">
 
-<img src="docs/logo.png" alt="Spotly Logo" width="45">
+<img src="consumer-client/src/app/icon.svg" alt="Spotly Logo" width="45">
 
 **Spotly**
 
