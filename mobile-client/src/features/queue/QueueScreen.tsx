@@ -35,13 +35,6 @@ function statusMessage(status: QueueStatus, ahead: number | null) {
   return ["Request ended", "This queue ticket is no longer active."];
 }
 
-function statusStyle(status: QueueStatus) {
-  if (status === "CALLED" || status === "SERVED") return styles.statusPositive;
-  if (status === "MISSED" || status === "CANCELLED") return styles.statusTerminal;
-  if (status === "PENDING_ACCEPTANCE") return styles.statusPending;
-  return styles.statusWaiting;
-}
-
 export default function QueueScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ entryId?: string | string[] }>();
