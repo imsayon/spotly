@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { Alert, ActivityIndicator, AppState, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import api from "../../lib/api";
 import { useAuth } from "../../providers/AuthProvider";
@@ -16,6 +16,8 @@ function Action({label,onPress,disabled=false,kind="solid"}:{label:string;onPres
 }
 export default function BusinessHomeScreen(){
  const router=useRouter(),{user,loading:authLoading,identityError,signOut}=useAuth();
+ const params=useLocalSearchParams<{verifiedEntryId?:string|string[]}>();
+ const verifiedEntryId=Array.isArray(params.verifiedEntryId)?params.verifiedEntryId[0]:params.verifiedEntryId;
  const [snapshot,setSnapshot]=useState<Snapshot|null>(null),[outletId,setOutletId]=useState(""),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[stale,setStale]=useState(false),[error,setError]=useState("");
  const fetchId=useRef(0), mutation=useRef(false);
  const selected=snapshot?.outlets.find(o=>o.id===outletId)??snapshot?.outlets[0];
@@ -100,7 +102,7 @@ export default function BusinessHomeScreen(){
        {pending.length===0?<View style={s.empty}><Text style={s.muted}>No new requests at this outlet.</Text></View>:pending.map(x=><View key={x.id} style={s.row}><View style={s.rowTop}><Text style={s.token}>{number(x.tokenNumber)}</Text><View style={{flex:1}}><Text style={s.rowTitle}>New request</Text><Text style={s.muted}>Awaiting acceptance</Text></View></View><View style={s.rowActions}><Action label="Accept" disabled={busy||stale||loading} onPress={()=>action("Accept request","patch","/queue/entry/"+x.id+"/accept",{outletId:selected?.id})}/><Action label="Decline" kind="danger" disabled={busy||stale||loading} onPress={()=>action("Decline request","patch","/queue/entry/"+x.id+"/reject",{outletId:selected?.id})}/></View></View>)}
        <View style={s.sectionLine}><Text style={s.eyebrow}>CONFIRMED WAITING</Text><Text style={s.time}>{waiting.length} in line</Text></View>
        {waiting.length===0?<View style={s.empty}><Text style={s.muted}>The waiting line is clear.</Text></View>:waiting.map(x=><View key={x.id} style={s.waitingRow}><Text style={s.tokenSmall}>{number(x.tokenNumber)}</Text><Text style={s.rowTitle}>Confirmed spot</Text><Text style={s.waitingState}>WAITING</Text></View>)}
-       {called?<View style={s.panel}><Text style={s.eyebrow}>VERIFY BEFORE SERVING</Text><Text style={s.panelTitle}>Token {number(called.tokenNumber)}</Text><Text style={s.muted}>Scan the customer's one-time QR. Do not mark a visit served based only on the displayed number.</Text><Action label="Verify customer QR" onPress={()=>router.push({pathname:"/business-verify",params:{outletId:selected?.id??""}})}/><Action label="Mark missed" kind="danger" disabled={busy||stale||loading} onPress={()=>action("Mark missed","patch","/queue/entry/"+called.id+"/missed",{outletId:selected?.id})}/></View>:null}
+       {called?<View style={s.panel}><Text style={s.eyebrow}>VERIFY BEFORE SERVING</Text><Text style={s.panelTitle}>Token {number(called.tokenNumber)}</Text><Text style={s.muted}>Scan the customer's one-time QR. Do not mark a visit served based only on the displayed number.</Text><Action label="Verify customer QR" onPress={()=>router.push({pathname:"/business-verify",params:{outletId:selected?.id??""}})}/><Action label="Mark served" disabled={verifiedEntryId!==called.id||busy||stale||loading} onPress={()=>action("Mark served","patch","/queue/entry/"+called.id+"/served",{outletId:selected?.id})}/><Action label="Mark missed" kind="danger" disabled={busy||stale||loading} onPress={()=>action("Mark missed","patch","/queue/entry/"+called.id+"/missed",{outletId:selected?.id})}/></View>:null}
        <View style={s.endNote}><Text style={s.endNoteTitle}>One queue. One shared status.</Text><Text style={s.muted}>Every action is confirmed by Spotly's server. Pull down to refresh; if the snapshot is stale, controls pause rather than guessing.</Text></View>
      </>}
    </ScrollView>
@@ -123,7 +125,7 @@ const s=StyleSheet.create({
  panel:{backgroundColor:C.paper,borderWidth:1,borderColor:C.line,padding:19,borderRadius:16,gap:12},panelTitle:{fontSize:22,fontWeight:"700",color:C.ink,letterSpacing:-.45},
  muted:{color:C.muted,fontSize:12,lineHeight:19},error:{backgroundColor:"#F9E9E7",borderWidth:1,borderColor:"#DFABA1",padding:14,borderRadius:12,gap:10},errorText:{color:"#963C36",fontSize:12,lineHeight:18},
  action:{minHeight:42,borderRadius:10,paddingHorizontal:14,paddingVertical:11,justifyContent:"center",alignItems:"center",alignSelf:"flex-start",borderWidth:1},solid:{backgroundColor:C.brick,borderColor:C.brick},quiet:{backgroundColor:C.paper,borderColor:C.line},danger:{backgroundColor:"#FCEBE7",borderColor:"#DDC6BE"},
- actionText:{fontSize:12,fontWeight:"750"},solidText:{color:"#FFFFFF"},quietText:{color:C.pine},dangerText:{color:"#9B4E41"},disabled:{opacity:.42},pressed:{opacity:.78},
+ actionText:{fontSize:12,fontWeight:"700"},solidText:{color:"#FFFFFF"},quietText:{color:C.pine},dangerText:{color:"#9B4E41"},disabled:{opacity:.42},pressed:{opacity:.78},
  row:{padding:17,backgroundColor:C.paper,borderWidth:1,borderColor:C.line,borderRadius:14,gap:12},rowTop:{flexDirection:"row",gap:15,alignItems:"center"},token:{fontSize:35,color:C.pine,fontWeight:"700",letterSpacing:-1},
  rowTitle:{fontSize:14,color:C.ink,fontWeight:"700"},rowActions:{flexDirection:"row",gap:9},empty:{padding:22,borderWidth:1,borderColor:C.line,borderRadius:14,backgroundColor:C.paper},
  waitingRow:{flexDirection:"row",alignItems:"center",gap:14,padding:14,borderRadius:12,borderWidth:1,borderColor:C.line,backgroundColor:C.paper},
