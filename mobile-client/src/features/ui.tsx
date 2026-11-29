@@ -18,6 +18,7 @@ import {
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../providers/AuthProvider";
+import { businessApp } from "../lib/variant";
 
 export const colors = {
   page: "#F8F2EC",
@@ -41,6 +42,11 @@ export const colors = {
   dangerSoft: "#F7E2E4",
   white: "#FFFCF8",
 };
+if (businessApp) Object.assign(colors, {
+  page:"#F1F2EC",surface:"#FFFCF8",raised:"#E4EDE5",ink:"#193E34",secondary:"#53685E",
+  subtle:"#84968A",border:"#D1DBD0",brand:"#23574A",brandStrong:"#193E34",
+  brandSoft:"#DFEBE3",white:"#FFFCF8",merchantBrand:"#23574A"
+});
 
 type PageFrameProps = {
   children: ReactNode;
@@ -90,7 +96,7 @@ export function PageFrame({
         >
           <Image source={require("../../assets/spotly-app-icon.png")} style={styles.brandMark} resizeMode="contain" />
           <View style={styles.brandCopy}>
-            <Text style={styles.brandName}>spotly.</Text>
+            <Text style={styles.brandName}>{businessApp ? "spotly. / business" : "spotly."}</Text>
             <Text style={styles.brandCaption}>PLACES · PEOPLE · YOUR TIME</Text>
           </View>
         </Pressable>
