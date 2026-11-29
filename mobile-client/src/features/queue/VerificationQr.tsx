@@ -15,10 +15,10 @@ function makeSegments(token: string): { size: number; rows: Segment[][] } {
   const rows: Segment[][] = [];
   for (let y = 0; y < modules.size; y++) {
     const runs: Segment[] = [];
-    let filled = modules.get(y, 0);
+    let filled = !!modules.get(y, 0);
     let count = 1;
     for (let x = 1; x < modules.size; x++) {
-      const next = modules.get(y, x);
+      const next = !!modules.get(y, x);
       if (next === filled) count++;
       else {
         runs.push({ filled, count });
