@@ -74,6 +74,14 @@ jobs:
         run: |
           set -euo pipefail
           pnpm --filter @spotly/mobile exec expo prebuild --clean --platform android
+          # GitHub-hosted runners already provide JDK 17. The optional Foojay resolver
+          # occasionally cannot be downloaded by a fresh Gradle daemon. Avoid this
+          # resolver while retaining the explicitly configured JDK toolchain.
+          foojay="$(find node_modules/.pnpm -path '*/@react-native/gradle-plugin/settings.gradle.kts' -print -quit)"
+          if [ -n "$foojay" ]; then
+            sed -i '/org.gradle.toolchains.foojay-resolver-convention/d' "$foojay"
+            echo "Using preinstalled JDK 17, without optional Foojay toolchain resolver"
+          fi
           (cd mobile-client/android && ./gradlew --no-daemon assembleRelease)
       - name: Verify signing, binary package and version
         shell: bash
