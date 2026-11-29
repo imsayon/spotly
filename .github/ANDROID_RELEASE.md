@@ -1,3 +1,14 @@
+## Official release automation (29 November 2026)
+
+Spotly's selected release is **mobile-v1.1.0** (`com.pingfloyd.spotly`, Android `versionCode: 6`).
+
+- Production web and API services track `main` on Render. The Android release runs separately through this GitHub Actions workflow.
+- Merging a change to `main` that updates `mobile-client/app.config.ts` or the Android-release workflow builds a signed APK, checks its signature and signing-key certificate, verifies package ID/version, publishes the APK and checksum, then downloads both assets and re-verifies the checksum.
+- **Only after a non-RC replacement passes those checks** does the workflow delete all superseded `mobile-v*` GitHub Releases and their tags, leaving exactly the newest Android release.
+- The same workflow supports matching `mobile-v*` tags and manual dispatch for recovery. Never reuse an existing tag for a different signed artifact.
+- Expo source/type-check and Metro export are prerequisites; real-device authentication, queue, one-time QR redemption, and Android in-place upgrade still require explicit acceptance evidence. A signed build is not proof those external integrations work.
+- Preserve `com.pingfloyd.spotly`, the existing protected signing keystore and credentials; versionCode must increase for every new APK.
+
 # Android APK releases
 
 Android releases use a separate GitHub Actions workflow. It builds the Expo app in `mobile-client`, signs a release APK, verifies the signature, and attaches the APK and SHA-256 checksum to a GitHub Release. Render's web/API workflow is unchanged.
