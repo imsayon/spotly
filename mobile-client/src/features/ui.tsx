@@ -79,7 +79,7 @@ export function PageFrame({
           <Image source={businessApp ? require("../../assets/spotly-business-icon.png") : require("../../assets/spotly-app-icon.png")} style={styles.brandMark} resizeMode="contain" />
           <View style={styles.brandCopy}>
             <Text style={styles.brandName}>{businessApp ? "spotly. / business" : "spotly."}</Text>
-            <Text style={styles.brandCaption}>PLACES · PEOPLE · YOUR TIME</Text>
+            <Text style={styles.brandCaption}>{businessApp ? "YOUR FRONT DESK, ORGANIZED" : "PLACES · PEOPLE · YOUR TIME"}</Text>
           </View>
         </Pressable>
         <Pressable

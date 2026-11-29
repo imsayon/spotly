@@ -106,7 +106,7 @@ export default function AuthScreen({ mode }: { mode: AuthMode }) {
     <PageFrame showNav={false}>
       <View style={styles.authIntro}>
         <View style={styles.authAccentBar} />
-        <Eyebrow>{businessApp ? "SPOTLY BUSINESS ACCOUNT" : "YOUR SPOTLY ACCOUNT"}</Eyebrow>
+        <Eyebrow inverse>{businessApp ? "SPOTLY BUSINESS ACCOUNT" : "YOUR SPOTLY ACCOUNT"}</Eyebrow>
         <Text style={styles.authHeading}>{title}</Text>
         <Text style={styles.authSubtitle}>{subtitle}</Text>
       </View>
@@ -189,10 +189,10 @@ export default function AuthScreen({ mode }: { mode: AuthMode }) {
 }
 
 const styles = StyleSheet.create({
-  authIntro: { gap: 7, paddingHorizontal: 3, paddingTop: 12, paddingBottom: 8 },
+  authIntro: { gap: 7, padding: 20, borderRadius: 16, backgroundColor: businessApp ? "#18292C" : palette.night },
   authAccentBar: { width: 34, height: 3, borderRadius: 4, backgroundColor: palette.coral, marginBottom: 13 },
-  authHeading: { fontFamily: "DM Sans",  color: colors.ink, fontSize: 34, lineHeight: 41, letterSpacing: -1, fontWeight: "600", marginTop: 2 },
-  authSubtitle: { fontFamily: "Manrope",  color: colors.secondary, fontSize: 13.5, lineHeight: 21, maxWidth: 340 },
+  authHeading: { fontFamily: "DM Sans",  color: palette.pearl, fontSize: 34, lineHeight: 41, letterSpacing: -1, fontWeight: "600", marginTop: 2 },
+  authSubtitle: { fontFamily: "Manrope",  color: palette.faded, fontSize: 13.5, lineHeight: 21, maxWidth: 340 },
   authCard: { gap: 17, padding: 21, borderRadius: 20, backgroundColor: colors.surface, borderColor: colors.border },
   authCardHeading: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderBottomWidth: 1, borderBottomColor: colors.border, paddingBottom: 15 },
   cardHeadingText: { fontFamily: "DM Sans",  color: colors.brandStrong, fontSize: 10, letterSpacing: 1.3, fontWeight: "600" },

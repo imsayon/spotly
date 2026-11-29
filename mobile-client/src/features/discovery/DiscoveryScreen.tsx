@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
   passOutlet: { fontFamily: "DM Sans", fontSize: 24, color: palette.pearl },
   passCopy: { fontFamily: "Manrope", fontSize: 13, color: palette.faded },
 
-  discoveryHero: { position: "relative", overflow: "hidden", borderRadius: 22, backgroundColor: palette.night, paddingHorizontal: 21, paddingTop: 27, paddingBottom: 29, gap: 4 },
+  discoveryHero: { position: "relative", overflow: "hidden", borderRadius: 22, backgroundColor: colors.raised, paddingHorizontal: 21, paddingTop: 27, paddingBottom: 29, gap: 4 },
   heroCircle: { position: "absolute", top: -110, right: -110, width: 255, height: 255, borderRadius: 130, borderWidth: 40, borderColor: "#4A3543" },
   discoveryTitle: { fontFamily: "DM Sans",  color: colors.ink, fontSize: 34, lineHeight: 41, letterSpacing: -1.05, fontWeight: "600", marginTop: 12 },
   discoveryAccent: { fontFamily: "DM Sans",  color: colors.brand, fontSize: 34, lineHeight: 41, letterSpacing: -1.05, fontWeight: "600" },
