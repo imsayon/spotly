@@ -1,9 +1,7 @@
 import type { ReactNode } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Image,
-  Linking,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -50,7 +48,7 @@ if (businessApp) Object.assign(colors, {
 
 type PageFrameProps = {
   children: ReactNode;
-  activeTab?: "discover" | "queue";
+  activeTab?: "discover" | "queue" | "account";
   showNav?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
@@ -64,25 +62,9 @@ export function PageFrame({
   onRefresh,
 }: PageFrameProps) {
   const router = useRouter();
-  const { user, signOut, identityError, loading, retryIdentity } = useAuth();
+  const { user, identityError, loading, retryIdentity } = useAuth();
 
-  const signOutConfirmed = () => {
-    Alert.alert("Sign out of Spotly?", "Your active ticket will remain linked to this account.", [
-      { text: "Stay signed in", style: "cancel" },
-      {
-        text: "Sign out",
-        style: "destructive",
-        onPress: () => void signOut().then(() => router.replace("/")).catch(() => {
-          Alert.alert("Could not sign out", "Check your connection and try again.");
-        }),
-      },
-    ]);
-  };
 
-  const openBusiness = () => {
-    const url = process.env.EXPO_PUBLIC_MERCHANT_URL ?? "https://spotly-merchant-ob90.onrender.com";
-    void Linking.openURL(url).catch(() => Alert.alert("Business portal unavailable", "Please try again when your connection is restored."));
-  };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
@@ -94,7 +76,7 @@ export function PageFrame({
           accessibilityLabel="Spotly home"
           hitSlop={8}
         >
-          <Image source={require("../../assets/spotly-app-icon.png")} style={styles.brandMark} resizeMode="contain" />
+          <Image source={businessApp ? require("../../assets/spotly-business-icon.png") : require("../../assets/spotly-app-icon.png")} style={styles.brandMark} resizeMode="contain" />
           <View style={styles.brandCopy}>
             <Text style={styles.brandName}>{businessApp ? "spotly. / business" : "spotly."}</Text>
             <Text style={styles.brandCaption}>PLACES · PEOPLE · YOUR TIME</Text>
@@ -102,10 +84,10 @@ export function PageFrame({
         </Pressable>
         <Pressable
           style={({ pressed }) => [styles.accountAction, pressed && styles.navPressed]}
-          onPress={user ? signOutConfirmed : () => router.push({ pathname: "/sign-in", params: { returnTo: activeTab === "queue" ? "/queue" : "/discover" } })}
+          onPress={user ? () => router.push(businessApp ? "/business-manage" : "/account") : () => router.push({ pathname: "/sign-in", params: { returnTo: activeTab === "queue" ? "/queue" : "/discover" } })}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={user ? "Account menu: sign out" : "Sign in to Spotly"}
+          accessibilityLabel={user ? "Open your account" : "Sign in to Spotly"}
         >
           <Text style={styles.accountActionLabel}>{user ? "ACCOUNT" : "SIGN IN"}</Text>
           <View style={styles.accountCircle}>
@@ -150,12 +132,12 @@ export function PageFrame({
           </Pressable>
           <Pressable
             style={({ pressed }) => [styles.navItem, pressed && styles.navPressed]}
-            onPress={openBusiness}
-            accessibilityRole="link"
-            accessibilityHint="Opens Spotly for businesses in a browser"
+            onPress={() => router.replace("/account")}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activeTab === "account" }}
           >
             <Text style={styles.navIcon}>↗</Text>
-            <Text style={styles.navLabel}>Business</Text>
+            <Text style={styles.navLabel}>Your places</Text>
           </Pressable>
         </View>
       ) : null}
@@ -253,26 +235,26 @@ const styles = StyleSheet.create({
   header: { minHeight: 74, paddingHorizontal: 19, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.surface },
   brandLockup: { flexDirection: "row", alignItems: "center", gap: 10 },
   brandMark: { width: 34, height: 34, borderRadius: 11, overflow: "hidden", backgroundColor: colors.brand },
-  brandName: { color: colors.ink, fontSize: 19, lineHeight: 23, fontWeight: "700", letterSpacing: -0.8 },
+  brandName: { fontFamily: "Manrope",  color: colors.ink, fontSize: 19, lineHeight: 23, fontWeight: "700", letterSpacing: -0.8 },
   brandCopy: { gap: 1 },
-  brandCaption: { color: colors.subtle, fontSize: 8, lineHeight: 11, fontWeight: "700", letterSpacing: 0.5 },
+  brandCaption: { fontFamily: "Manrope",  color: colors.subtle, fontSize: 8, lineHeight: 11, fontWeight: "700", letterSpacing: 0.5 },
   accountAction: { minHeight: 42, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 6 },
-  accountActionLabel: { color: colors.secondary, fontSize: 10, letterSpacing: 0.7, fontWeight: "700" },
+  accountActionLabel: { fontFamily: "Manrope",  color: colors.secondary, fontSize: 10, letterSpacing: 0.7, fontWeight: "700" },
   accountCircle: { width: 33, height: 33, borderRadius: 12, backgroundColor: colors.brandSoft, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border },
-  accountGlyph: { color: colors.brandStrong, fontSize: 15, fontWeight: "700" },
+  accountGlyph: { fontFamily: "Manrope",  color: colors.brandStrong, fontSize: 15, fontWeight: "700" },
   scroll: { flex: 1 },
   content: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 18, paddingTop: 22, paddingBottom: 28, gap: 19 },
   bottomNav: { minHeight: 76, paddingHorizontal: 15, paddingTop: 9, paddingBottom: 7, flexDirection: "row", gap: 8, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface },
   navItem: { flex: 1, alignItems: "center", justifyContent: "center", gap: 2, borderRadius: 12 },
   navItemActive: { backgroundColor: colors.brandSoft },
-  navLabel: { color: colors.secondary, fontWeight: "700", fontSize: 11 },
+  navLabel: { fontFamily: "Manrope",  color: colors.secondary, fontWeight: "700", fontSize: 11 },
   navLabelActive: { color: colors.brandStrong },
-  navIcon: { color: colors.secondary, fontSize: 23, lineHeight: 28 },
+  navIcon: { fontFamily: "DM Sans",  color: colors.secondary, fontSize: 23, lineHeight: 28 },
   navIconActive: { color: colors.brandStrong },
   navPressed: { opacity: 0.65 },
   canvasFooter: { gap: 13, marginTop: 18 },
   canvasFooterRule: { height: 1, backgroundColor: colors.border },
-  canvasFooterText: { color: colors.subtle, fontSize: 9, fontWeight: "700", letterSpacing: 1.1 },
+  canvasFooterText: { fontFamily: "Manrope",  color: colors.subtle, fontSize: 9, fontWeight: "700", letterSpacing: 1.1 },
   button: { minHeight: 48, paddingHorizontal: 18, borderRadius: 14, alignItems: "center", justifyContent: "center", alignSelf: "flex-start" },
   buttonPrimary: { backgroundColor: colors.brand },
   buttonSecondary: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
@@ -280,22 +262,22 @@ const styles = StyleSheet.create({
   buttonDanger: { backgroundColor: colors.danger },
   buttonDisabled: { opacity: 0.56 },
   buttonPressed: { opacity: 0.8 },
-  buttonLabel: { color: colors.white, fontSize: 14, fontWeight: "700" },
+  buttonLabel: { fontFamily: "Manrope",  color: colors.white, fontSize: 14, fontWeight: "700" },
   buttonLabelDark: { color: colors.ink },
   buttonDangerLabel: { color: colors.white },
   fieldWrap: { gap: 7 },
-  fieldLabel: { color: colors.ink, fontWeight: "700", fontSize: 13 },
-  fieldInput: { minHeight: 48, paddingHorizontal: 13, paddingVertical: 10, borderWidth: 1, borderColor: colors.border, borderRadius: 12, color: colors.ink, backgroundColor: colors.surface, fontSize: 15 },
-  fieldHint: { color: colors.secondary, fontSize: 12 },
+  fieldLabel: { fontFamily: "Manrope",  color: colors.ink, fontWeight: "700", fontSize: 13 },
+  fieldInput: { fontFamily: "Manrope",  minHeight: 48, paddingHorizontal: 13, paddingVertical: 10, borderWidth: 1, borderColor: colors.border, borderRadius: 12, color: colors.ink, backgroundColor: colors.surface, fontSize: 15 },
+  fieldHint: { fontFamily: "Manrope",  color: colors.secondary, fontSize: 12 },
   card: { padding: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 17, gap: 10 },
   notice: { padding: 13, backgroundColor: colors.warningSoft, borderWidth: 1, borderColor: colors.border, borderRadius: 9 },
   noticeError: { backgroundColor: colors.dangerSoft, borderColor: colors.danger },
   noticeSuccess: { backgroundColor: colors.successSoft, borderColor: colors.success },
-  noticeText: { color: colors.ink, fontSize: 13, lineHeight: 19 },
+  noticeText: { fontFamily: "Manrope",  color: colors.ink, fontSize: 13, lineHeight: 19 },
   loadingState: { minHeight: 130, gap: 12, alignItems: "center", justifyContent: "center" },
-  loadingLabel: { color: colors.secondary, fontSize: 14 },
+  loadingLabel: { fontFamily: "Manrope",  color: colors.secondary, fontSize: 14 },
   pageHeading: { gap: 8 },
-  kicker: { color: colors.brandStrong, fontSize: 11, letterSpacing: 1.4, fontWeight: "800" },
-  pageTitle: { color: colors.ink, fontSize: 32, lineHeight: 40, letterSpacing: -0.6, fontWeight: "600" },
-  pageSubtitle: { maxWidth: 620, color: colors.secondary, fontSize: 15, lineHeight: 22 },
+  kicker: { fontFamily: "Manrope",  color: colors.brandStrong, fontSize: 11, letterSpacing: 1.4, fontWeight: "700" },
+  pageTitle: { fontFamily: "DM Sans",  color: colors.ink, fontSize: 32, lineHeight: 40, letterSpacing: -0.6, fontWeight: "600" },
+  pageSubtitle: { fontFamily: "Manrope",  maxWidth: 620, color: colors.secondary, fontSize: 15, lineHeight: 22 },
 });

@@ -61,5 +61,5 @@ export default function AuthCallbackScreen() {
 
 const styles = StyleSheet.create({
   card: { gap: 14 },
-  link: { color: colors.brandStrong, fontWeight: "700", fontSize: 14 },
+  link: { fontFamily: "Manrope",  color: colors.brandStrong, fontWeight: "700", fontSize: 14 },
 });

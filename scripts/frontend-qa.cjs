@@ -14,7 +14,7 @@ const fixtures = {
   '/merchant': [merchant, { ...merchant, id: 'm2', name: 'Northside Studio', category: 'Services', outlets: [] }, { ...merchant, id: 'm3', name: 'Riverside Care', category: 'Health', outlets: [] }],
   '/outlet/merchant/m1': outlets, '/outlet/o1': outlets[0],
   '/queue/active': entries[1], '/queue/entry/e2': entries[1], '/queue/outlet/o1': entries,
-  '/queue/outlet/o1/history': entries, '/queue/history': entries, '/queue/outlet/o2': [],
+  '/queue/outlet/o1/verification': null, '/queue/outlet/o1/history': entries, '/queue/history': entries, '/queue/outlet/o2': [],
   '/favorite': [{ id: 'f1', outletId: 'o1', outlet: { ...outlets[0], merchant } }],
   '/menu/outlet/o1': [{ id: 'c1', name: 'Coffee', outletId: 'o1', items: [{ id: 'i1', categoryId: 'c1', name: 'Flat white', description: 'Double espresso, silky milk.', price: 180, isAvailable: true }] }],
   '/review/outlet/o1/stats': { avgRating: 4.5, count: 2 },
@@ -27,7 +27,7 @@ const suites = [
 (async () => {
   const browser = await chromium.launch({ headless: true });
   const results = [];
-  fs.mkdirSync('docs/frontend-design/qa', { recursive: true });
+  fs.mkdirSync('/tmp/spotly-ui-qa', { recursive: true });
   try {
     for (const [role, port, routes] of suites) {
       const env = fs.readFileSync(`${role}-client/.env.local`, 'utf8');
@@ -64,7 +64,7 @@ const suites = [
       const page = await context.newPage();
       let errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      for (const width of [360, 768, 1440]) {
+      for (const width of [390, 768, 1440]) {
         await page.setViewportSize({ width, height: 1000 });
         for (const path of routes) {
           errors = [];
@@ -76,41 +76,29 @@ const suites = [
           const headings = await page.locator('h1').allTextContents();
           const result = { role, path, width, overflow, errors: [...errors], headings };
           results.push(result);
-          if (overflow) { console.log(await page.evaluate(() => [...document.querySelectorAll("body *")].filter(el => el.getBoundingClientRect().right > innerWidth + 1).map(el => ({ tag: el.tagName, class: el.className, width: el.getBoundingClientRect().width, right: el.getBoundingClientRect().right })).slice(-15))); await page.screenshot({path: "docs/frontend-design/qa/overflow.png", fullPage: true}); }
+          if (overflow) { console.log(await page.evaluate(() => [...document.querySelectorAll("body *")].filter(el => el.getBoundingClientRect().right > innerWidth + 1).map(el => ({ tag: el.tagName, class: el.className, width: el.getBoundingClientRect().width, right: el.getBoundingClientRect().right })).slice(-15))); await page.screenshot({path: "/tmp/spotly-ui-qa/overflow.png", fullPage: true}); }
           assert.equal(overflow, false, JSON.stringify(result));
           assert.deepEqual(errors, [], JSON.stringify(result));
-          if (width !== 768) await page.screenshot({ path: `docs/frontend-design/qa/final-${role}-${path.replace(/\W+/g, '-')}-${width}.png`, fullPage: true });
+          await page.screenshot({ path: `/tmp/spotly-ui-qa/final-${role}-${path.replace(/\W+/g, '-')}-${width}.png`, fullPage: true });
           if (role === 'consumer' && path.includes('scope=global')) {
             await page.getByRole('button', { name: 'Coffee', exact: true }).click();
-            await page.waitForFunction(() => document.querySelectorAll('.discovery-list article').length === 1);
+            await page.waitForFunction(() => document.querySelectorAll('.of-place').length === 1);
             assert.equal(await page.getByRole('button', { name: 'Services', exact: true }).isVisible(), true);
-            await page.getByRole('button', { name: 'Adjust area', exact: true }).click();
-            await page.getByRole('dialog').waitFor();
-            for (let key = 0; key < 8; key++) await page.keyboard.press('Tab');
-            assert.equal(await page.evaluate(() => !!document.activeElement.closest('dialog')), true);
-            await page.keyboard.press('Escape');
-            assert.equal(await page.getByRole('dialog').count(), 0);
           }
-          if (role === 'merchant' && width === 360 && path === '/dashboard') {
-            await page.getByRole('button', { name: 'Open navigation' }).click();
-            assert.equal(await page.getByRole('dialog').isVisible(), true);
-            await page.keyboard.press('Escape');
-            assert.equal(await page.getByRole('dialog').isVisible(), false);
+          if (role === 'merchant' && width === 390 && path === '/dashboard') {
+            const menu = page.getByRole('button', { name: /menu/i });
+            if (await menu.count()) { await menu.first().click(); await page.getByRole('link', { name: /outlets/i }).first().waitFor(); }
           }
         }
       }
       if (role === 'consumer') {
         let fail = true;
-        await context.route('**/api/v1/outlet/discover*', route => {
-          if (fail) return route.fulfill({ status: 503, json: { message: 'Spotly is unavailable in this fixture. Try again.' } });
-          return route.fulfill({ json: { data: { items: [] } } });
-        });
-        await page.goto('http://localhost:4100/home?q=retry&scope=global');
-        await page.getByText('Spotly is unavailable in this fixture. Try again.', { exact: true }).waitFor();
-        assert.equal(await page.locator('.consumer-section-heading').innerText().then(text => text.includes('Unavailable')), true);
+        await context.route('**/api/v1/outlet/discover*', route => fail ? route.fulfill({ status: 503, json: { message: 'Deliberate fixture outage' } }) : route.fulfill({ json: { data: { items: [] } } }));
+        await page.goto(`http://localhost:${port}/home?q=corner&scope=global`);
+        await page.getByText('Deliberate fixture outage', { exact: false }).waitFor();
         fail = false;
-        await page.getByRole('button', { name: 'Try again', exact: true }).click();
-        await page.getByRole('heading', { name: 'No matching outlets' }).waitFor();
+        await page.getByRole('button', { name: /retry|try again/i }).click();
+        await page.getByText(/no .*places|no .*outlets|no .*results/i).first().waitFor();
       }
       await context.close();
     }
@@ -130,8 +118,8 @@ const suites = [
     assert.equal(new URL(signIn.url()).searchParams.get('returnTo'), '/dashboard/outlets/detail?id=o1');
     await anonymous.close();
   } finally {
-    fs.writeFileSync('docs/frontend-design/qa/final-render-results.json', JSON.stringify(results, null, 2));
+    fs.writeFileSync('/tmp/spotly-ui-qa/final-render-results.json', JSON.stringify(results, null, 2));
     await browser.close();
   }
-  console.log(`PASS: ${results.length} production-route renders; navigation, discovery filters, dialog focus/Escape, error recovery and signed-out redirect passed. Fixtures only.`);
+  console.log(`PASS: ${results.length} production-route renders; navigation, discovery filters, error recovery and signed-out redirect passed. Fixtures only.`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

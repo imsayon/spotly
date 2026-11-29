@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { AppState, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useFocusEffect } from "expo-router";
 import QRCode from "qrcode";
 import api from "../../lib/api";
@@ -40,11 +40,12 @@ export function VerificationQr({ entryId }: { entryId: string }) {
   const request = useRef<AbortController | null>(null);
   const { width } = useWindowDimensions();
 
-  useFocusEffect(useCallback(() => () => {
-    request.current?.abort();
-    setVerification(null);
-    setLoading(false);
-    request.current = null;
+  useFocusEffect(useCallback(() => {
+    const clear = () => {
+      request.current?.abort(); setVerification(null); setLoading(false); request.current = null;
+    };
+    const subscription = AppState.addEventListener("change", state => { if (state !== "active") clear(); });
+    return () => { clear(); subscription.remove(); };
   }, [entryId]));
 
   useEffect(() => {
@@ -125,20 +126,20 @@ const styles = StyleSheet.create({
   verificationCard: { padding: 19, gap: 16, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   heading: { gap: 6, flex: 1 },
-  title: { color: colors.ink, fontSize: 22, fontWeight: "600", letterSpacing: -0.5, lineHeight: 28 },
+  title: { fontFamily: "DM Sans",  color: colors.ink, fontSize: 22, fontWeight: "600", letterSpacing: -0.5, lineHeight: 28 },
   qrMonogram: { backgroundColor: colors.brandSoft, width: 42, height: 42, borderRadius: 13, alignItems: "center", justifyContent: "center" },
-  qrMonogramText: { color: colors.brandStrong, fontSize: 14, fontWeight: "700", letterSpacing: -0.3 },
-  body: { color: colors.secondary, fontSize: 12.5, lineHeight: 20 },
+  qrMonogramText: { fontFamily: "Manrope",  color: colors.brandStrong, fontSize: 14, fontWeight: "700", letterSpacing: -0.3 },
+  body: { fontFamily: "Manrope",  color: colors.secondary, fontSize: 12.5, lineHeight: 20 },
   qrStage: { alignItems: "center", gap: 14, backgroundColor: "#F5F0EB", borderRadius: 15, padding: 15, borderWidth: 1, borderColor: colors.border },
   qrFrame: { padding: 10, backgroundColor: "#FFFFFF", borderRadius: 13, borderWidth: 1, borderColor: "#D6CBD0" },
   qrGrid: { alignSelf: "center", backgroundColor: "#FFFFFF" },
   qrRow: { flexDirection: "row" },
   qrTimer: { flexDirection: "row", alignItems: "center", gap: 9 },
-  timerLabel: { color: colors.brandStrong, fontSize: 10, fontWeight: "700", letterSpacing: 0.85 },
-  timerText: { color: colors.ink, fontSize: 20, lineHeight: 27, fontVariant: ["tabular-nums"], fontWeight: "700" },
+  timerLabel: { fontFamily: "Manrope",  color: colors.brandStrong, fontSize: 10, fontWeight: "700", letterSpacing: 0.85 },
+  timerText: { fontFamily: "DM Sans",  color: colors.ink, fontSize: 20, lineHeight: 27, fontVariant: ["tabular-nums"], fontWeight: "600" },
   qrPlaceholder: { minHeight: 172, borderRadius: 15, padding: 21, alignItems: "center", justifyContent: "center", gap: 9, backgroundColor: colors.brandSoft },
-  placeholderMark: { color: palette.pine, fontWeight: "700", fontSize: 37, lineHeight: 44 },
-  placeholderHeading: { color: colors.ink, textAlign: "center", fontSize: 16, fontWeight: "700" },
-  placeholderCopy: { color: colors.secondary, textAlign: "center", fontSize: 12, lineHeight: 18 },
-  footer: { color: colors.subtle, fontSize: 9, lineHeight: 14, letterSpacing: 0.65, textAlign: "center", fontWeight: "700" },
+  placeholderMark: { fontFamily: "DM Sans",  color: palette.pine, fontWeight: "600", fontSize: 37, lineHeight: 44 },
+  placeholderHeading: { fontFamily: "DM Sans",  color: colors.ink, textAlign: "center", fontSize: 16, fontWeight: "600" },
+  placeholderCopy: { fontFamily: "Manrope",  color: colors.secondary, textAlign: "center", fontSize: 12, lineHeight: 18 },
+  footer: { fontFamily: "Manrope",  color: colors.subtle, fontSize: 9, lineHeight: 14, letterSpacing: 0.65, textAlign: "center", fontWeight: "700" },
 });

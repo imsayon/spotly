@@ -9,6 +9,7 @@ const QRCode = createRequire(path.resolve(__dirname, '../../mobile-client/packag
 
 // Run the real component's callbacks and state without a native renderer or production writes.
 function screen(post) {
+  let appStateChange;
   const state = [];
   let cursor = 0, focusCleanup, effect, tick;
   const exports = {};
@@ -26,7 +27,7 @@ function screen(post) {
         useCallback: fn => fn, useMemo: fn => fn(), useEffect: fn => { effect = fn; },
       };
       if (name === 'expo-router') return { useFocusEffect: fn => { focusCleanup = fn(); } };
-      if (name === 'react-native') return { Text: 'Text', View: 'View', StyleSheet: { create: x => x }, useWindowDimensions: () => ({ width: 360 }) };
+      if (name === 'react-native') return { AppState: { addEventListener(_event, callback) { appStateChange = callback; return { remove() {} }; } }, Text: 'Text', View: 'View', StyleSheet: { create: x => x }, useWindowDimensions: () => ({ width: 360 }) };
       if (name === 'qrcode') return { default: QRCode };
       if (name.endsWith('/api')) return { default: { post } };
       if (name === '../experience') return { Eyebrow: 'Eyebrow', SectionHeading: 'SectionHeading', StatusPill: 'StatusPill', VisitProgress: 'VisitProgress', palette: { night: '#251A23', nightLine: '#68505F', coral: '#F3AFA7', pearl: '#FFF8F4', faded: '#D6C0CA', nightElevated: '#382934' } };
@@ -35,7 +36,7 @@ function screen(post) {
     },
   });
   const render = () => { cursor = 0; const tree = exports.VerificationQr({ entryId: 'mine' }); effect(); return tree; };
-  return { render, blur: () => focusCleanup(), tick: () => tick?.(), state };
+  return { render, blur: () => focusCleanup(), background: () => appStateChange("background"), tick: () => tick?.(), state };
 }
 function nodes(tree, predicate) {
   if (!tree || typeof tree !== 'object') return [];
@@ -55,6 +56,8 @@ test('native verification displays only the current, unexpired ticket QR and cle
   ui.state[0].expiresAt = new Date(Date.now() - 1).toISOString();
   ui.tick();
   assert.equal(qr(ui.render()).length, 0);
+  ui.background();
+  assert.equal(ui.state[0], null);
   ui.blur();
   assert.equal(ui.state[0], null);
 });

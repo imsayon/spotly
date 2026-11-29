@@ -79,6 +79,12 @@ export class QueueController {
 		return this.queueService.getOutletHistory(outletId, userId)
 	}
 
+  @Get("outlet/:outletId/verification")
+  @UseGuards(JwtAuthGuard)
+  async getOutletVerification(@Param("outletId") outletId: string, @CurrentUser("id") userId: string) {
+    return this.queueService.getOutletVerification(outletId, userId);
+  }
+
 	@Post("outlet/:outletId/advance")
 	@UseGuards(JwtAuthGuard)
 	@ApiBearerAuth()

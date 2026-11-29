@@ -79,6 +79,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @spotly/types build
       - run: pnpm --filter @spotly/mobile type-check
+      - run: pnpm --filter @spotly/mobile test
       - name: Bundle Android application
         env:
           CI: "1"

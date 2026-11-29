@@ -65,6 +65,7 @@ export const OutletSchema = z.object({
   isActive: z.boolean().default(true),
   openTime: z.string().default("09:00"),
   closeTime: z.string().default("21:00"),
+  timezone: z.string().default("Asia/Kolkata"),
   createdAt: z.string().or(z.date()),
   updatedAt: z.string().or(z.date()),
 });
@@ -179,8 +180,11 @@ const OutletFieldsSchema = z.object({
   address: z.string().optional(),
   lat: z.number().finite().min(-90).max(90).nullable().optional(),
   lng: z.number().finite().min(-180).max(180).nullable().optional(),
-  openTime: z.string().optional(),
-  closeTime: z.string().optional(),
+  openTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM").optional(),
+  closeTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM").optional(),
+  timezone: z.string().refine(zone => {
+    try { new Intl.DateTimeFormat("en", { timeZone: zone }); return true; } catch { return false; }
+  }, "Use a valid time zone").optional(),
 });
 const withOutletCoordinates = <T extends z.ZodTypeAny>(schema: T) => schema.superRefine((value: z.infer<T>, context) => {
   const hasLat = value.lat !== undefined && value.lat !== null;
