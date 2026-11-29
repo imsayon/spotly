@@ -1,6 +1,7 @@
 name: Android APK release
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
@@ -186,8 +187,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release view "$RELEASE_TAG" --json tagName,isDraft,assets --jq \
-            '.tagName == env.RELEASE_TAG and (.isDraft | not) and ([.assets[].name] | index("Spotly-" + env.RELEASE_TAG + ".apk") != null) and ([.assets[].name] | index("Spotly-" + env.RELEASE_TAG + ".apk.sha256") != null)' | grep -qx true
+          gh release view "$RELEASE_TAG" --json tagName,isDraft,assets \
+            | jq -e --arg tag "$RELEASE_TAG" --arg apk "Spotly-$RELEASE_TAG.apk" --arg sum "Spotly-$RELEASE_TAG.apk.sha256" \
+              '(.tagName == $tag) and (.isDraft == false) and any(.assets[]; .name == $apk) and any(.assets[]; .name == $sum)'
           mkdir -p verified-release
           gh release download "$RELEASE_TAG" --pattern "*.apk" --dir verified-release
           gh release download "$RELEASE_TAG" --pattern "*.apk.sha256" --dir verified-release
