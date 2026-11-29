@@ -1,338 +1,56 @@
 "use client";
-
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect,useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { animate, animeReveal, Ic, motionEnabled, useToasts } from "@spotly/ui";
-import { useAuthStore } from "@/store/auth.store";
-import { useLiveLocation } from "@/lib/useLiveLocation";
+import { Ic } from "@spotly/ui";
 import api from "@/lib/api";
+import { useAuthStore } from "@/store/auth.store";
+import { useQueueStore } from "@/store/queue.store";
+import { useLiveLocation } from "@/lib/useLiveLocation";
 import type { DiscoveryMapOutlet } from "@/components/MapDiscovery";
-
-const MapDiscovery = dynamic(() => import("@/components/MapDiscovery"), {
-  ssr: false,
-  loading: () => <div className="consumer-map-loading">Loading map…</div>,
-});
-
-const MapPicker = dynamic(() => import("@/components/MapPicker"), {
-  ssr: false,
-  loading: () => <div className="consumer-profile-map-loading">Loading map…</div>,
-});
-
-type DiscoveryMode = "nearby" | "viewport" | "global";
-type DiscoveryBounds = { north: number; south: number; east: number; west: number };
-type OutletResult = DiscoveryMapOutlet & { openTime?: string | null; closeTime?: string | null };
-
-const INDIA_CENTER: [number, number] = [20.5937, 78.9629];
-
-function formatDistance(distanceMeters?: number | null) {
-  if (!Number.isFinite(distanceMeters)) return null;
-  return distanceMeters! < 1000
-    ? `${Math.round(distanceMeters!)} m away`
-    : `${(distanceMeters! / 1000).toFixed(1)} km away`;
-}
-
-function resultHref(outlet: OutletResult) {
-  return `/merchant?id=${encodeURIComponent(outlet.merchantId)}&outletId=${encodeURIComponent(outlet.id)}`;
-}
-
-export default function ConsumerHome() {
-  const router = useRouter();
-  const { profile } = useAuthStore();
-  const { add } = useToasts();
-  const {
-    location,
-    requestLocation,
-    isDenied,
-    permissionStatus,
-    error: locationError,
-    loading: locationLoading,
-  } = useLiveLocation({ prompt: true });
-  const [outlets, setOutlets] = useState<OutletResult[]>([]);
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("All");
-  const [view, setView] = useState<"list" | "map">("list");
-  const [mode, setMode] = useState<DiscoveryMode>("nearby");
-  const [selectedId, setSelectedId] = useState("");
-  const [manualCenter, setManualCenter] = useState<[number, number] | null>(null);
-  const [manualLabel, setManualLabel] = useState("");
-  const [bounds, setBounds] = useState<DiscoveryBounds | null>(null);
-  const [showLocationPicker, setShowLocationPicker] = useState(false);
-  const [pickerCenter, setPickerCenter] = useState<[number, number]>(INDIA_CENTER);
-  const [areaQuery, setAreaQuery] = useState("");
-  const [areaResults, setAreaResults] = useState<Array<{ label: string; latitude: number; longitude: number }>>([]);
-  const [searchingAreas, setSearchingAreas] = useState(false);
-  const [areaSearchError, setAreaSearchError] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [reloadNonce, setReloadNonce] = useState(0);
-  const [hydrated, setHydrated] = useState(false);
-  const pageRef = useRef<HTMLDivElement>(null);
-
-  const deviceCenter: [number, number] | null = location
-    ? [location.latitude, location.longitude]
-    : null;
-  const activeCenter = manualCenter || deviceCenter;
-  const activeCenterKey = activeCenter?.join(",") || "none";
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    setQuery(params.get("q") || "");
-    setCategory(params.get("category") || "All");
-    setView(params.get("view") === "map" ? "map" : "list");
-    setMode(params.get("scope") === "global" ? "global" : "nearby");
-    setHydrated(true);
-  }, []);
-
-  const [categoryOptions, setCategoryOptions] = useState<string[]>(["All"]);
-  const categoryScope = useRef("");
-  const locationDialog = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    if (showLocationPicker) locationDialog.current?.showModal();
-  }, [showLocationPicker]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    const params = new URLSearchParams();
-    if (query.trim()) params.set("q", query.trim());
-    if (category !== "All") params.set("category", category);
-    if (view === "map") params.set("view", "map");
-    if (mode === "global") params.set("scope", "global");
-    const next = params.toString() ? `/home?${params.toString()}` : "/home";
-    window.history.replaceState(null, "", next);
-  }, [category, hydrated, mode, query, view]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    const search = query.trim();
-    if (mode === "nearby" && !activeCenter) {
-      setOutlets([]);
-      setLoading(false);
-      setError("");
-      return;
-    }
-    if (mode === "global" && !search) {
-      setOutlets([]);
-      setLoading(false);
-      setError("");
-      return;
-    }
-    if (mode === "viewport" && !bounds) return;
-
-    const controller = new AbortController();
-    setLoading(true);
-    setError("");
-    const params: Record<string, string | number> = {
-      mode,
-      limit: 50,
-    };
-    if (search) params.q = search;
-    if (category !== "All") params.category = category;
-    if (mode === "nearby" && activeCenter) {
-      params.lat = activeCenter[0];
-      params.lng = activeCenter[1];
-    }
-    if (mode === "viewport" && bounds) Object.assign(params, bounds);
-
-    api
-      .get("/outlet/discover", { params, signal: controller.signal })
-      .then((response) => {
-        const items = (response.data.data?.items || []) as OutletResult[];
-        setOutlets(items);
-        const scope = JSON.stringify([mode, search, activeCenterKey, bounds]);
-        const found = items.map((outlet) => outlet.merchant.category?.trim()).filter((value): value is string => Boolean(value));
-        const previous = categoryScope.current === scope;
-        categoryScope.current = scope;
-        setCategoryOptions((current) => ["All", ...Array.from(new Set([
-          ...(previous ? current.filter((value) => value !== "All") : []),
-          ...(category === "All" ? [] : [category]), ...found,
-        ]))]);
-      })
-      .catch((requestError) => {
-        if (requestError?.code === "ERR_CANCELED") return;
-        setOutlets([]);
-        setError(requestError.message || "Places could not be loaded. Try again.");
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [activeCenterKey, add, bounds, category, hydrated, mode, query, reloadNonce]);
-
-  const openAreaPicker = useCallback(() => {
-    setPickerCenter(activeCenter || INDIA_CENTER);
-    setShowLocationPicker(true);
-  }, [activeCenter]);
-
-  const chooseManualLocation = useCallback((latitude: number, longitude: number, address?: string) => {
-    setManualCenter([latitude, longitude]);
-    setManualLabel(address || "Selected area");
-    setMode("nearby");
-    setBounds(null);
-    setSelectedId("");
-    setShowLocationPicker(false);
-    add("Discovery area updated", "success");
-  }, [add]);
-
-  const useDeviceLocation = useCallback(() => {
-    setManualCenter(null);
-    setManualLabel("");
-    setMode("nearby");
-    setBounds(null);
-    setSelectedId("");
-    setShowLocationPicker(false);
-    requestLocation();
-  }, [requestLocation]);
-
-  const searchAreas = useCallback(async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const search = areaQuery.trim();
-    if (search.length < 2) {
-      setAreaSearchError("Enter a city, neighborhood, or address");
-      return;
-    }
-    setSearchingAreas(true);
-    setAreaSearchError("");
-    try {
-      const response = await api.get("/location/search", { params: { q: search } });
-      setAreaResults(response.data.data?.items || []);
-    } catch {
-      setAreaSearchError("That place could not be found. Try a more specific search.");
-      setAreaResults([]);
-    } finally {
-      setSearchingAreas(false);
-    }
-  }, [areaQuery]);
-
-  const exploreEverywhere = useCallback(() => {
-    setMode((current) => current === "global" ? "nearby" : "global");
-    setBounds(null);
-    setSelectedId("");
-  }, []);
-
-  const handleBoundsChange = useCallback((next: DiscoveryBounds) => {
-    setBounds(next);
-    setMode("viewport");
-    setSelectedId("");
-  }, []);
-
-  const selected = !loading && !error ? outlets.find((outlet) => outlet.id === selectedId) || null : null;
-  const locationLabel = manualLabel || location?.label || profile?.location || "Choose your area";
-  const locationSource = manualCenter ? "Selected area" : location ? "Current location" : "Location needed";
-  const center = activeCenter || INDIA_CENTER;
-
-  useEffect(() => {
-    const page = pageRef.current;
-    if (!page || !motionEnabled()) return;
-    const rows = animeReveal(page.querySelectorAll<HTMLElement>(".consumer-place-row"), {
-      translateY: [18, 0],
-      scale: [0.985, 1],
-      duration: 520,
-      delay: (_element, index) => Math.min((index ?? 0) * 42, 280),
-    });
-    return () => {
-      rows?.revert();
-    };
-  }, [loading, error, mode, category, query, view, outlets.length]);
-
-  useEffect(() => {
-    const selectedElement = pageRef.current?.querySelector<HTMLElement>(`[data-outlet-id="${selectedId}"]`);
-    if (!selectedElement || !motionEnabled()) return;
-    const animation = animate(selectedElement, {
-      translateX: [8, 0],
-      borderColor: ["var(--border)", "var(--brand)"],
-      duration: 300,
-      ease: "out(4)",
-    });
-    return () => {
-      animation.revert();
-    };
-  }, [selectedId]);
-
-  return (
-    <div ref={pageRef} className="consumer-page discovery-page">
-      <header className="consumer-page-heading discovery-heading">
-        <div className="discovery-heading-copy">
-          <div className="consumer-kicker">Discover nearby</div>
-          <h1 className="consumer-editorial">A calmer way to walk in.</h1>
-          <p>Find a useful place around you, see the exact outlet, and request a spot when you are ready.</p>
-        </div>
-        <div className="discovery-location-stack">
-          <div className={`consumer-status ${activeCenter ? "is-ready" : "is-needed"}`} title={locationLabel}>
-            <Ic.MapPin size={14} /> <span>{locationLabel}</span>
-          </div>
-          <span className="discovery-location-source">{locationSource}</span>
-          <button className="consumer-button secondary compact" onClick={openAreaPicker}>
-            <Ic.MapPin size={15} /> Adjust area
-          </button>
-        </div>
-      </header>
-
-      <div className="consumer-toolbar discovery-toolbar" aria-label="Find a business">
-        <label className="consumer-search-control discovery-search-control">
-          <Ic.Search size={18} />
-          <span className="sr-only">Search businesses or services</span>
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search businesses, outlets, or services" />
-          {query ? <button type="button" className="discovery-clear-search" aria-label="Clear search" onClick={() => setQuery("")}>×</button> : null}
-        </label>
-        <button className={`discovery-scope-toggle ${mode === "global" ? "is-active" : ""}`} onClick={exploreEverywhere} aria-pressed={mode === "global"}>
-          <Ic.Map size={15} /> {mode === "global" ? "Everywhere" : "Search everywhere"}
-        </button>
-        <div className="consumer-view-switch" role="group" aria-label="Discovery view">
-          <button className={view === "list" ? "is-active" : ""} aria-pressed={view === "list"} onClick={() => setView("list")}><Ic.Grid size={16} /> List</button>
-          <button className={view === "map" ? "is-active" : ""} aria-pressed={view === "map"} onClick={() => setView("map")}><Ic.Map size={16} /> Map</button>
-        </div>
-      </div>
-
-      <div className="consumer-filter-row discovery-filter-row" role="group" aria-label="Business categories">
-        {categoryOptions.map((item) => (
-          <button key={item} className={`consumer-filter ${category === item ? "is-active" : ""}`} aria-pressed={category === item} onClick={() => setCategory(item)}>{item}</button>
-        ))}
-      </div>
-
-      {!activeCenter && mode === "nearby" ? (
-        <div className="discovery-location-banner" role="status">
-          <span className="discovery-banner-icon"><Ic.MapPin size={17} /></span>
-          <span><strong>Set your area to see places within 10 km.</strong><small>{isDenied ? "Location access is off. Choose an area on the map or enable it in your browser." : "Spotly uses your location only to sort nearby outlets."}</small></span>
-          <button className="consumer-button compact" onClick={activeCenter ? useDeviceLocation : openAreaPicker}>{activeCenter ? "Use my location" : "Choose an area"}</button>
-        </div>
-      ) : null}
-      {locationError && !isDenied && mode === "nearby" && !manualCenter ? <div className="consumer-inline-error" role="alert">Your location could not be read. Choose an area or search everywhere.</div> : null}
-      {permissionStatus === "unsupported" ? <div className="consumer-inline-error" role="alert">This browser does not provide location access. Choose an area manually.</div> : null}
-
-      {view === "map" ? (
-        <section className="discovery-workspace" aria-label="Explore outlets on a map">
-          <aside className="discovery-results-pane">
-            <div className="discovery-pane-heading">
-              <div><div className="consumer-kicker">{mode === "viewport" ? "Map area" : mode === "global" ? "Everywhere" : "Within 10 km"}</div><h2>{loading ? "Finding places…" : error ? "Places unavailable" : `${outlets.length} ${outlets.length === 1 ? "outlet" : "outlets"}`}</h2></div>
-              {mode !== "nearby" ? <button className="consumer-button quiet compact" onClick={useDeviceLocation}><Ic.MapPin size={15} /> Near me</button> : null}
-            </div>
-            <div className="discovery-results-scroll">
-              {error ? <div className="consumer-empty-state compact-state"><h2>Could not load places.</h2><p role="alert">{error}</p><button className="consumer-button compact" onClick={() => setReloadNonce((value) => value + 1)}>Try again</button></div> : loading ? <div className="discovery-skeleton-list" aria-label="Loading places"><span /><span /><span /></div> : outlets.length === 0 ? <div className="consumer-empty-state compact-state"><span className="discovery-empty-mark"><Ic.MapPin size={19} /></span><h2>{mode === "global" && !query.trim() ? "Search a place or service" : "Nothing here yet"}</h2><p>{mode === "global" && !query.trim() ? "Turn on Search everywhere after entering a search term." : "Move the map, adjust your area, or clear a filter."}</p></div> : outlets.map((outlet) => (
-                <article key={outlet.id} data-outlet-id={outlet.id} className={`consumer-place-row discovery-place-card ${selectedId === outlet.id ? "is-selected" : ""}`} onMouseEnter={() => setSelectedId(outlet.id)} onFocus={() => setSelectedId(outlet.id)}>
-                  <span className="consumer-place-logo discovery-place-icon"><Ic.Store size={19} /></span>
-                  <span className="consumer-place-copy"><span className="discovery-place-business">{outlet.merchant.name}</span><h3>{outlet.name}</h3><p>{outlet.merchant.category || "Everyday services"}</p><small>{outlet.address || "Address unavailable"}</small></span>
-                  <span className="consumer-place-meta"><strong className={outlet.isActive === false ? "is-paused" : ""}>{outlet.isActive === false ? "Paused" : "Requests open"}</strong>{formatDistance(outlet.distanceMeters) ? <small>{formatDistance(outlet.distanceMeters)}</small> : null}<Link className="discovery-card-link" href={resultHref(outlet)} aria-label={`View details for ${outlet.name}`}>Details <Ic.Arrow size={15} /></Link></span>
-                </article>
-              ))}
-            </div>
-          </aside>
-          <div className="discovery-map-pane">
-            <div className="discovery-map-topline"><span>{mode === "nearby" ? "Showing a 10 km radius" : mode === "viewport" ? "Exploring this map area" : "Showing search matches"}</span><button className="consumer-button quiet compact" onClick={activeCenter ? useDeviceLocation : openAreaPicker} disabled={locationLoading}><Ic.MapPin size={15} /> {locationLoading ? "Finding you…" : activeCenter ? "Recenter" : "Set location"}</button></div>
-            <MapDiscovery outlets={loading || error ? [] : outlets} center={center} selectedId={selectedId} userLocation={location ? [location.latitude, location.longitude] : undefined} userAccuracy={location?.accuracy} onSelect={(outlet) => setSelectedId(outlet.id)} onBoundsChange={handleBoundsChange} />
-            {selected ? <div className="consumer-map-selection discovery-selected-card"><div><div className="consumer-kicker">Selected outlet</div><h2>{selected.name}</h2><p>{selected.merchant.name} · {selected.address || "Address unavailable"}</p></div><Link className="consumer-button" href={resultHref(selected)} onClick={() => router.prefetch(resultHref(selected))}>View details <Ic.Arrow size={16} /></Link></div> : <div className="discovery-map-hint"><Ic.Map size={15} /> Pan the map to explore another area</div>}
-          </div>
-        </section>
-      ) : (
-        <section className="consumer-section discovery-list-section" aria-live="polite">
-          <div className="consumer-section-heading"><div><div className="consumer-kicker">{mode === "global" ? "Search results" : "Nearby outlets"}</div><h2>{mode === "global" ? (query.trim() ? `Results for “${query.trim()}”` : "Search everywhere") : "Places worth the walk"}</h2></div><span role="status">{loading ? "Updating…" : error ? "Unavailable" : `${outlets.length} ${outlets.length === 1 ? "outlet" : "outlets"}`}</span></div>
-          {error ? <div className="consumer-empty-state"><h2>We could not load places.</h2><p role="alert">{error}</p><button className="consumer-button" onClick={() => setReloadNonce((value) => value + 1)}>Try again</button></div> : loading ? <div className="discovery-skeleton-list discovery-skeleton-list-wide" aria-label="Loading places"><span /><span /><span /><span /></div> : outlets.length === 0 ? <div className="consumer-empty-state"><span className="discovery-empty-mark"><Ic.MapPin size={21} /></span><h2>{mode === "global" ? (!query.trim() ? "Search for a place anywhere" : "No matching outlets") : mode === "nearby" ? (!activeCenter ? "Choose where to look" : "No nearby outlets yet") : "No outlets in this area"}</h2><p>{mode === "nearby" ? "Choose another area or search everywhere to discover more of Spotly." : mode === "global" ? "Enter a business or service name, or try a different search." : "Try moving the map or choosing another area."}</p><div className="discovery-empty-actions"><button className="consumer-button" onClick={openAreaPicker}>Choose an area</button><button className="consumer-button secondary" onClick={exploreEverywhere}>Search everywhere</button></div></div> : <div className="consumer-place-list discovery-list">{outlets.map((outlet) => <article key={outlet.id} data-outlet-id={outlet.id} className="consumer-place-row discovery-place-card" onMouseEnter={() => setSelectedId(outlet.id)} onFocus={() => setSelectedId(outlet.id)}><span className="consumer-place-logo discovery-place-icon"><Ic.Store size={19} /></span><span className="consumer-place-copy"><span className="discovery-place-business">{outlet.merchant.name}</span><h3>{outlet.name}</h3><p>{outlet.merchant.category || "Everyday services"}</p><small>{outlet.address || "Address unavailable"}</small></span><span className="consumer-place-meta"><strong className={outlet.isActive === false ? "is-paused" : ""}>{outlet.isActive === false ? "Requests paused" : "Requests enabled"}</strong>{formatDistance(outlet.distanceMeters) ? <small>{formatDistance(outlet.distanceMeters)}</small> : null}<Link className="discovery-card-link" href={resultHref(outlet)} aria-label={`View details for ${outlet.name}`}>View details <Ic.Arrow size={15} /></Link></span></article>)}</div>}
-        </section>
-      )}
-
-      {showLocationPicker ? <dialog ref={locationDialog} className="consumer-modal-backdrop" aria-labelledby="location-picker-title" onClose={() => setShowLocationPicker(false)} onCancel={() => setShowLocationPicker(false)} onMouseDown={(event) => { if (event.target === event.currentTarget) setShowLocationPicker(false); }}><section className="consumer-location-modal"><div className="consumer-location-modal-head"><div><div className="consumer-kicker">Discovery location</div><h2 id="location-picker-title">Where should Spotly look?</h2><p>Choose a point and we’ll show outlets within 10 km.</p></div><button className="consumer-icon-button" aria-label="Close location picker" onClick={() => setShowLocationPicker(false)}>×</button></div><form className="consumer-area-search" onSubmit={searchAreas}><label htmlFor="area-search-input">Search a city or address</label><div><Ic.Search size={16} /><input id="area-search-input" value={areaQuery} onChange={(event) => setAreaQuery(event.target.value)} placeholder="Try Shimla, Koramangala, or an address" /><button className="consumer-button compact" type="submit" disabled={searchingAreas}>{searchingAreas ? "Searching…" : "Search"}</button></div>{areaSearchError ? <small role="alert">{areaSearchError}</small> : null}</form>{areaResults.length ? <div className="consumer-area-results" aria-label="Place search results">{areaResults.map((result) => <button key={`${result.latitude}-${result.longitude}-${result.label}`} type="button" onClick={() => { setAreaResults([]); chooseManualLocation(result.latitude, result.longitude, result.label); }}><Ic.MapPin size={15} /><span>{result.label}</span><Ic.Arrow size={14} /></button>)}</div> : null}<div className="consumer-location-modal-actions"><button className="consumer-button secondary" onClick={useDeviceLocation} disabled={locationLoading}><Ic.MapPin size={16} /> {locationLoading ? "Finding you…" : "Use my location"}</button><span>or drag the pin to refine it, then confirm</span></div><MapPicker lat={pickerCenter[0]} lng={pickerCenter[1]} onSelect={chooseManualLocation} zoom={activeCenter ? 13 : 5} /></section></dialog> : null}
-    </div>
-  );
+const MapDiscovery=dynamic(()=>import("@/components/MapDiscovery"),{ssr:false,loading:()=><div className="of-empty">Preparing the map…</div>});
+type Outlet=DiscoveryMapOutlet & {isActive:boolean};
+const categories=["All","Food","Health","Salon","Retail","Services"];
+const toDetails=(o:Outlet)=>"/merchant?id="+encodeURIComponent(o.merchantId)+"&outletId="+encodeURIComponent(o.id);
+export default function ConsumerHome(){
+ const {profile,user}=useAuthStore();
+ const active=useQueueStore(s=>s.myEntry);
+ const {location,requestLocation,isDenied,loading:locating,error:locationError}=useLiveLocation({prompt:false});
+ const [query,setQuery]=useState(""),[mode,setMode]=useState<"nearby"|"global">("nearby"),[category,setCategory]=useState("All"),[outlets,setOutlets]=useState<Outlet[]>([]),[selectedId,setSelectedId]=useState(""),[view,setView]=useState<"map"|"list">("map"),[busy,setBusy]=useState(false),[error,setError]=useState(""),[retry,setRetry]=useState(0);
+ const center=location?[location.latitude,location.longitude] as [number,number]:null;
+ const centerKey=center?.join(",")??"none";
+ useEffect(()=>{
+  const url=new URLSearchParams(window.location.search);
+  setQuery(url.get("q")??"");setCategory(url.get("category")??"All");
+  if(url.get("scope")==="global")setMode("global");
+ },[]);
+ useEffect(()=>{
+  if(mode==="nearby"&&!center){setOutlets([]);setBusy(false);return;}
+  if(mode==="global"&&!query.trim()){setOutlets([]);setBusy(false);return;}
+  const cancel=new AbortController();
+  setBusy(true);setError("");
+  const params:Record<string,number|string>={mode,limit:50};
+  if(query.trim())params.q=query.trim();
+  if(category!=="All")params.category=category;
+  if(mode==="nearby"&&center){params.lat=center[0];params.lng=center[1]}
+  void api.get("/outlet/discover",{params,signal:cancel.signal}).then(r=>setOutlets((r.data?.data?.items??[]) as Outlet[])).catch(e=>{if(!cancel.signal.aborted){setError(e instanceof Error?e.message:"Could not load places.");setOutlets([])}}).finally(()=>{if(!cancel.signal.aborted)setBusy(false)});
+  return()=>cancel.abort();
+ },[mode,query,category,centerKey,retry]);
+ const list=outlets.filter(o=>category==="All"||(o.merchant.category||"").toLowerCase().includes(category.toLowerCase()));
+ const chosen=list.find(o=>o.id===selectedId)??list[0];
+ const name=profile?.name?.split(" ")[0]||user?.email?.split("@")[0]||"there";
+ const status=active?active.status.replace(/_/g," ").toLowerCase():"No active visit";
+ return <div className="of-dashboard">
+  <div className="of-dashboard-hero"><div><div className="of-eyebrow">WELCOME TO YOUR NEIGHBORHOOD</div><h1>Make room for <em>your day.</em></h1><p>Find a local place, explore its services and request your spot when you're ready. Your next stop begins here, {name}.</p></div></div>
+  <div className="of-dashboard-top">
+   <section className="of-panel"><div className="of-panel-head"><strong>Where shall we go?</strong><span>THE NEXT GOOD PLACE</span></div><div style={{padding:22,display:"grid",gap:14}}><div className="of-map-toolbar"><label className="of-search" style={{flex:1}}><Ic.Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search cafés, clinics, local services…" aria-label="Search outlets"/></label><button onClick={()=>{setMode("global");setView("list")}}>Search everywhere</button><button onClick={()=>{setMode("nearby");void requestLocation()}} disabled={locating}><Ic.MapPin size={15}/> {locating?"Locating…":"Near me"}</button></div><div className="of-category-chips">{categories.map(c=><button key={c} className={category===c?"active":""} onClick={()=>setCategory(c)}>{c}</button>)}</div>{isDenied||locationError?<p className="of-smalltext">{isDenied?"Location permission is off. Search everywhere by name.":locationError}</p>:null}<div style={{display:"flex",gap:12,justifyContent:"space-between",flexWrap:"wrap"}}><span className="of-smalltext">{mode==="nearby"?"Your area":"Search everywhere"} · {busy?"Loading…":String(list.length)+" outlets"}</span><div className="of-map-toolbar"><button onClick={()=>setView("list")} aria-pressed={view==="list"}>List</button><button onClick={()=>setView("map")} aria-pressed={view==="map"}>Map</button></div></div></div></section>
+   <section className="of-panel"><div className="of-panel-head"><strong>Your digital pass</strong><span>ONE CLEAR STATUS</span></div><div className="of-quickpass"><span>{active?"CURRENT VISIT":"READY WHEN YOU ARE"}</span><strong>{active?String(active.tokenNumber).padStart(3,"0"):"—"}</strong><h3>{status.charAt(0).toUpperCase()+status.slice(1)}</h3><p>{active?"Your spot is confirmed only after merchant acceptance. Check the latest status here.":"Once a business accepts a request, its confirmed queue status appears here."}</p><Link href="/home/queue">Open your pass ↗</Link></div></section>
+  </div>
+  <div className="of-section-head"><div><div className="of-eyebrow" style={{color:"var(--of-plum)"}}>DISCOVER / YOUR AREA</div><h2>Somewhere good is close.</h2></div><p>Real outlets, published services, and their current ability to accept requests.</p></div>
+  <div className="of-discover-grid">
+   <div className="of-panel"><div className="of-panel-head"><strong>{busy?"Finding places…":String(list.length)+" places to explore"}</strong><span>{mode==="nearby"?"NEARBY":"SEARCH RESULTS"}</span></div><div className="of-discover-list">{error?<div className="of-empty" role="alert">{error}<button style={{display:"block",marginTop:12}} className="of-action-button" onClick={()=>setRetry(x=>x+1)}>Try again</button></div>:busy?<div className="of-empty">Finding places…</div>:mode==="nearby"&&!center?<div className="of-empty"><h3>Choose where to look.</h3><p>Allow location, or search everywhere by business name.</p><button className="of-action-button" onClick={()=>void requestLocation()}>Use my location</button></div>:mode==="global"&&!query.trim()?<div className="of-empty">Enter a business or service name to search everywhere.</div>:list.length===0?<div className="of-empty">No outlets found. Try another search or category.</div>:list.map(o=><article key={o.id} className={"of-place "+(chosen?.id===o.id?"selected":"")} onMouseEnter={()=>setSelectedId(o.id)}><span className="of-place-icon"><Ic.Store size={19}/></span><span className="of-place-copy"><strong>{o.name}</strong><span>{o.merchant.name} · {o.merchant.category||"Local services"}</span><span>{o.address||"Address not provided"}</span></span><span style={{display:"grid",gap:8,justifyItems:"end"}}><span className={"of-place-status "+(!o.isActive?"paused":"")}>{o.isActive?"REQUESTS ON":"PAUSED"}</span><Link href={toDetails(o)}>Details ↗</Link></span></article>)}</div></div>
+   <section className="of-panel"><div className="of-panel-head"><strong>Explore the area</strong><span>REAL OUTLET LOCATIONS</span></div><div className="of-map-pane">{view==="map"?<MapDiscovery outlets={error?[]:list} center={center??undefined} selectedId={chosen?.id} onSelect={o=>setSelectedId(o.id)} userLocation={center??undefined} userAccuracy={location?.accuracy}/>:<div style={{padding:24,display:"grid",gap:17}}><div className="of-eyebrow" style={{color:"var(--of-plum)"}}>SELECTED PLACE</div><h2 style={{fontSize:33}}>{chosen?.name||"Your next stop"}</h2><p className="of-smalltext">{chosen?.merchant.name||"Choose an outlet."}</p>{chosen&&<Link className="of-action-button" style={{justifySelf:"start"}} href={toDetails(chosen)}>View details ↗</Link>}</div>}</div></section>
+  </div>
+  {chosen&&<section className="of-panel" style={{padding:24,display:"flex",alignItems:"center",justifyContent:"space-between",gap:20,flexWrap:"wrap"}}><div><div className="of-eyebrow" style={{color:"var(--of-plum)"}}>SELECTED / VERIFIED OUTLET DATA</div><h2 style={{fontSize:28,marginTop:8}}>{chosen.name}</h2><p className="of-smalltext">{chosen.merchant.name} · {chosen.address||"Address not provided"}</p></div><Link className="of-action-button" href={toDetails(chosen)}>View services and queue ↗</Link></section>}
+ </div>;
 }
